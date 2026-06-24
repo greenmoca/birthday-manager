@@ -621,6 +621,7 @@
           <button class="btn-secondary" type="button" onclick="document.getElementById('excel-upload-dash').click()">새 데이터 병합 📁</button>
           <button class="btn-secondary" type="button" id="export-data">백업 다운로드 💾</button>
           <button class="btn-secondary" type="button" id="autobackup-btn" title="백업 파일을 한 번 지정하면 변경 시 자동 저장(구글드라이브 동기화 폴더 권장)">☁️ 자동 백업</button>
+          <button class="btn-secondary" type="button" id="teamlist-btn" title="팀 대표가 올린 공개 명단(JSON)을 URL로 불러와 함께 봅니다">👥 팀 명단</button>
           <button class="btn-secondary" type="button" id="export-ics">캘린더 내보내기 📅</button>
           <button class="btn-secondary" type="button" id="export-ics-apple" title="음력을 RSCALE로 무한 반복(애플 캘린더 전용)">Apple용 🍎</button>
           <button class="btn-secondary" type="button" id="boundary-toggle" style="display:none;"></button>
@@ -680,6 +681,23 @@
         <input type="text" id="add-note" placeholder="특이사항 (선택)">
         <button class="btn-primary" type="button" onclick="addPersonManually()">추가하기</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 팀 명단 공유 모달 -->
+  <div class="modal-overlay" id="team-modal">
+    <div class="modal-content glass-card" role="dialog" aria-modal="true" aria-label="팀 명단 공유">
+      <button class="modal-close" type="button" onclick="closeTeamModal()" aria-label="닫기">✕</button>
+      <h3 style="margin-bottom: 1rem; color: var(--accent-2);">👥 팀 명단 공유 (읽기)</h3>
+      <p class="modal-desc">팀 대표가 명단을 공개 JSON으로 올려두면(아래 <b>'팀 공유용 JSON 내보내기'</b> → GitHub Gist 등에 올리기), 팀원은 그 <b>raw URL</b>을 넣어 같은 명단을 함께 봅니다.</p>
+      <div class="modal-form-grid">
+        <label for="team-url" class="sr-only">팀 명단 URL</label>
+        <input type="text" id="team-url" placeholder="https://gist.githubusercontent.com/.../raw/team.json">
+        <label class="lunar-check"><input type="checkbox" id="team-autosync"> 앱 열 때 자동으로 불러오기</label>
+        <button class="btn-primary" type="button" onclick="syncTeamList(true)">지금 불러오기</button>
+        <button class="btn-secondary" type="button" onclick="exportTeamJson()">팀 공유용 JSON 내보내기</button>
+      </div>
+      <p class="small-note">※ GitHub Gist·raw 같은 <b>CORS 허용 URL</b>이 동작합니다. 구글드라이브 직접 링크는 브라우저 보안(CORS)으로 막히니 Gist를 권장합니다.</p>
     </div>
   </div>
 
@@ -764,7 +782,7 @@
       }
 
       // 모달 바깥 클릭 시 닫기
-      ['lunar-modal', 'add-modal', 'install-modal'].forEach(id => {
+      ['lunar-modal', 'add-modal', 'install-modal', 'team-modal'].forEach(id => {
         const modal = document.getElementById(id);
         if (modal) modal.addEventListener('click', (e) => {
           if (e.target === modal) modal.style.display = 'none';
@@ -774,7 +792,7 @@
       // ESC 키로 모달 닫기 (접근성)
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          ['lunar-modal', 'add-modal', 'install-modal'].forEach(id => {
+          ['lunar-modal', 'add-modal', 'install-modal', 'team-modal'].forEach(id => {
             const m = document.getElementById(id);
             if (m) m.style.display = 'none';
           });
@@ -814,6 +832,7 @@
       initPwa();        // PWA: 서비스워커 등록, 설치 버튼
       initNotifications(); // 생일 알림(로컬)
       initAutoBackup();    // 데스크탑 자동 백업
+      initTeamList();      // 팀 명단 읽기 공유
     });
 
     /* ---------------- 저장 / 불러오기 ---------------- */
@@ -1577,6 +1596,60 @@
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast(`Apple용 내보냄: 양력 ${solar} · 음력(자동반복) ${lunarR} · 윤달 ${leap}건`);
+    }
+
+    /* ==========================================================
+     * 팀 명단 공유 (읽기 전용 · 공개 JSON URL)
+     * 팀 대표가 명단 JSON을 Gist 등에 올리면, 팀원이 URL로 불러와 병합(id 기준, 최신 우선).
+     * ========================================================== */
+    const TEAM_URL_KEY = 'birthday_team_url', TEAM_AUTOSYNC_KEY = 'birthday_team_autosync';
+    function openTeamModal() {
+      document.getElementById('team-url').value = localStorage.getItem(TEAM_URL_KEY) || '';
+      document.getElementById('team-autosync').checked = localStorage.getItem(TEAM_AUTOSYNC_KEY) === '1';
+      document.getElementById('team-modal').style.display = 'flex';
+    }
+    function closeTeamModal() {
+      localStorage.setItem(TEAM_URL_KEY, document.getElementById('team-url').value.trim());
+      localStorage.setItem(TEAM_AUTOSYNC_KEY, document.getElementById('team-autosync').checked ? '1' : '0');
+      document.getElementById('team-modal').style.display = 'none';
+    }
+    function mergeTeam(remoteItems) {
+      const map = new Map(birthdays.map(x => [x.id, x]));
+      let added = 0, updated = 0;
+      for (const r of remoteItems) {
+        if (!r || !r.id || !r.name) continue;
+        const ex = map.get(r.id);
+        if (!ex) { map.set(r.id, r); added++; }
+        else if ((r.updatedAt || 0) >= (ex.updatedAt || 0)) { map.set(r.id, r); updated++; }
+      }
+      birthdays = [...map.values()];
+      return { added, updated };
+    }
+    async function syncTeamList(manual) {
+      const url = (document.getElementById('team-url')?.value.trim()) || localStorage.getItem(TEAM_URL_KEY) || '';
+      if (!url) { if (manual) showToast('팀 명단 URL을 입력해 주세요.'); return; }
+      try {
+        const data = await fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+        const items = normalizeItems(data);
+        if (!items.length) { if (manual) showToast('팀 명단이 비어 있거나 형식이 달라요.'); return; }
+        const { added, updated } = mergeTeam(items);
+        saveToLocalStorage(); renderAll();
+        if (manual) { localStorage.setItem(TEAM_URL_KEY, url); showToast(`팀 명단 동기화 완료: 추가 ${added} · 갱신 ${updated}`); }
+      } catch (e) {
+        if (manual) showToast('팀 명단을 불러오지 못했어요. URL·공유(CORS) 설정을 확인해 주세요.');
+      }
+    }
+    function exportTeamJson() {
+      const blob = new Blob([JSON.stringify({ ver: STORAGE_VER, items: birthdays }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = 'team_birthdays.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('팀 공유용 JSON을 내보냈어요. Gist 등에 올리고 raw URL을 팀에 공유하세요.');
+    }
+    function initTeamList() {
+      const btn = document.getElementById('teamlist-btn');
+      if (btn) btn.addEventListener('click', openTeamModal);
+      if (localStorage.getItem(TEAM_AUTOSYNC_KEY) === '1' && localStorage.getItem(TEAM_URL_KEY)) syncTeamList(false);
     }
 
     /* ==========================================================

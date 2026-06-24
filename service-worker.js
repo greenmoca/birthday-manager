@@ -1,6 +1,6 @@
 /* 설계사 생일 관리 — Service Worker (v2)
  * 오프라인 동작 + 앱 셸/외부 라이브러리 캐싱 + 새 버전 즉시 적용(skipWaiting). */
-const CACHE = 'birthday-manager-v4';
+const CACHE = 'birthday-manager-v5';
 
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest',
