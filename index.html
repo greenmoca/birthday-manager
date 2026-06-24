@@ -2,1172 +2,1728 @@
 <html lang="ko">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>설계사 생일 관리</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
-        rel="stylesheet">
-    <style>
-/* Reset and Variables */
-:root {
-    --bg-dark: #0f172a;
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --accent-1: #ec4899; /* Pink */
-    --accent-2: #8b5cf6; /* Purple */
-    --accent-3: #3b82f6; /* Blue */
-    --danger: #ef4444; /* Red */
-    --kakao: #FEE500; /* Kakao Yellow */
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.1);
-}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>설계사 생일 관리</title>
+  <meta name="description" content="설계사·팀원의 생일을 음력까지 자동 계산해 한눈에 관리하는 도구">
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" href="favicon-64.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="생일관리">
 
-body {
-    font-family: 'Noto Sans KR', 'Outfit', sans-serif;
-    background-color: var(--bg-dark);
-    color: var(--text-primary);
-    overflow-x: hidden;
-    line-height: 1.6;
-}
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    /* Reset and Variables */
+    :root {
+      --bg-dark: #0f172a;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-1: #ec4899; /* Pink */
+      --accent-2: #8b5cf6; /* Purple */
+      --accent-3: #3b82f6; /* Blue */
+      --danger: #ef4444; /* Red */
+      --kakao: #FEE500; /* Kakao Yellow */
+      --glass-bg: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.1);
+    }
 
-/* Background effects */
-body::before {
-    content: '';
-    position: fixed;
-    top: -20%;
-    left: -10%;
-    width: 60%;
-    height: 60%;
-    background: radial-gradient(circle, var(--accent-2) 0%, transparent 60%);
-    opacity: 0.15;
-    filter: blur(100px);
-    z-index: -1;
-}
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-body::after {
-    content: '';
-    position: fixed;
-    bottom: -20%;
-    right: -10%;
-    width: 60%;
-    height: 60%;
-    background: radial-gradient(circle, var(--accent-1) 0%, transparent 60%);
-    opacity: 0.15;
-    filter: blur(100px);
-    z-index: -1;
-}
+    body {
+      font-family: 'Noto Sans KR', 'Outfit', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      line-height: 1.6;
+      padding-top: env(safe-area-inset-top);
+    }
 
-/* Typography & General */
-h1, h2, h3, h4 {
-    font-family: 'Outfit', 'Noto Sans KR', sans-serif;
-}
+    /* Background effects */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: -10%;
+      width: 60%;
+      height: 60%;
+      background: radial-gradient(circle, var(--accent-2) 0%, transparent 60%);
+      opacity: 0.15;
+      filter: blur(100px);
+      z-index: -1;
+    }
 
-a {
-    text-decoration: none;
-    color: inherit;
-}
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -20%;
+      right: -10%;
+      width: 60%;
+      height: 60%;
+      background: radial-gradient(circle, var(--accent-1) 0%, transparent 60%);
+      opacity: 0.15;
+      filter: blur(100px);
+      z-index: -1;
+    }
 
-/* Navbar */
-.navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 2rem 5%;
-    max-width: 1400px;
-    margin: 0 auto;
-}
+    /* Typography & General */
+    h1, h2, h3, h4 {
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+    }
 
-.nav-links {
-    display: flex;
-    gap: 2rem;
-    list-style: none;
-    align-items: center;
-}
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
 
-.nav-links a {
-    font-weight: 500;
-    transition: color 0.3s;
-}
+    /* 키보드 포커스 접근성 */
+    a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
 
-.nav-links a:hover {
-    color: var(--accent-1);
-}
+    /* Navbar */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2rem 5%;
+      max-width: 1400px;
+      margin: 0 auto;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
 
-/* Buttons */
-button {
-    font-family: inherit;
-    cursor: pointer;
-    border: none;
-    outline: none;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+      align-items: center;
+    }
 
-.btn-primary {
-    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-    color: white;
-    padding: 0.75rem 1.5rem;
-    border-radius: 99px;
-    font-weight: 600;
-    font-size: 1rem;
-    box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
-}
+    .nav-links a {
+      font-weight: 500;
+      transition: color 0.3s;
+    }
 
-.btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(236, 72, 153, 0.5);
-}
+    .nav-links a:hover {
+      color: var(--accent-1);
+    }
 
-.btn-secondary {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    color: var(--text-primary);
-    padding: 0.75rem 1.5rem;
-    border-radius: 99px;
-    font-weight: 600;
-    backdrop-filter: blur(10px);
-}
+    .nav-actions { display: flex; gap: 0.6rem; align-items: center; }
 
-.btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.1);
-    transform: translateY(-2px);
-}
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
-.btn-secondary.danger {
-    border-color: rgba(239, 68, 68, 0.5);
-    color: #fca5a5;
-}
-.btn-secondary.danger:hover {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: var(--danger);
-    color: #fff;
-}
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 99px;
+      font-weight: 600;
+      font-size: 1rem;
+      box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
+    }
 
-.btn-icon-kakao {
-    background: var(--kakao);
-    color: #3A2929;
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.9rem;
-    box-shadow: 0 4px 10px rgba(254, 229, 0, 0.2);
-}
-.btn-icon-kakao:hover {
-    transform: scale(1.1);
-}
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(236, 72, 153, 0.5);
+    }
 
-.btn-icon-danger {
-    background: rgba(239, 68, 68, 0.1);
-    color: var(--danger);
-    border: 1px solid rgba(239, 68, 68, 0.2);
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-.btn-icon-danger:hover {
-    background: var(--danger);
-    color: white;
-}
+    .btn-secondary {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      padding: 0.75rem 1.5rem;
+      border-radius: 99px;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
 
-.btn-clear-month {
-    background: transparent;
-    border: 1px solid var(--danger);
-    color: var(--danger);
-    padding: 0.2rem 0.6rem;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-.btn-clear-month:hover {
-    background: var(--danger);
-    color: white;
-}
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateY(-2px);
+    }
 
-.large {
-    padding: 1rem 2rem;
-    font-size: 1.1rem;
-}
+    .btn-secondary.danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    .btn-secondary.danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #fff;
+    }
 
-/* Hero Section */
-.hero {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    max-width: 1400px;
-    margin: 4rem auto 8rem;
-    padding: 0 5%;
-    gap: 4rem;
-}
+    /* 내비게이션용 작은 버튼(설치/알림) */
+    .btn-pill-sm {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      padding: 0.5rem 1rem;
+      border-radius: 99px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      backdrop-filter: blur(10px);
+    }
+    .btn-pill-sm:hover { background: rgba(255,255,255,0.1); }
+    .btn-pill-sm.active { border-color: var(--accent-1); color: #fbcfe8; }
 
-.hero-content { flex: 1; }
-.hero-title {
-    font-size: 4rem;
-    line-height: 1.2;
-    margin-bottom: 1.5rem;
-    font-weight: 800;
-}
-.hero-title span {
-    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-.hero-buttons { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+    .btn-icon-kakao {
+      background: var(--kakao);
+      color: #3A2929;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 10px rgba(254, 229, 0, 0.2);
+    }
+    .btn-icon-kakao:hover {
+      transform: scale(1.1);
+    }
 
-/* Visual Section & Cards */
-.hero-visual { flex: 1; position: relative; display: flex; justify-content: center; align-items: center; }
+    .btn-icon-danger {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-icon-danger:hover {
+      background: var(--danger);
+      color: white;
+    }
 
-.glass-card {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    backdrop-filter: blur(20px);
-    border-radius: 24px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-    padding: 2rem;
-}
+    .btn-clear-month {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      padding: 0.2rem 0.6rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-clear-month:hover {
+      background: var(--danger);
+      color: white;
+    }
 
-.main-card { width: 100%; max-width: 450px; animation: fadeUp 1s ease forwards; }
+    .large {
+      padding: 1rem 2rem;
+      font-size: 1.1rem;
+    }
 
-.card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
-}
+    /* Hero Section */
+    .hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1400px;
+      margin: 4rem auto 8rem;
+      padding: 0 5%;
+      gap: 4rem;
+    }
 
-.badge {
-    background: rgba(139, 92, 246, 0.2);
-    color: #c4b5fd;
-    padding: 0.4rem 0.8rem;
-    border-radius: 12px;
-    font-size: 0.85rem;
-    font-weight: 600;
-}
+    .hero-content { flex: 1; }
+    .hero-title {
+      font-size: 4rem;
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+      font-weight: 800;
+    }
+    .hero-title span {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-buttons { display: flex; flex-wrap: wrap; gap: 1.5rem; }
 
-/* Birthday List Items */
-.birthday-list {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-    max-height: 350px;
-    overflow-y: auto;
-}
-.birthday-list::-webkit-scrollbar { width: 6px; }
-.birthday-list::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+    /* Visual Section & Cards */
+    .hero-visual { flex: 1; position: relative; display: flex; justify-content: center; align-items: center; }
 
-.birthday-item {
-    display: flex;
-    align-items: center;
-    background: rgba(255,255,255,0.02);
-    padding: 1rem;
-    border-radius: 16px;
-    border: 1px solid rgba(255,255,255,0.05);
-    transition: transform 0.3s ease;
-}
-.birthday-item:hover { transform: translateX(10px); background: rgba(255,255,255,0.05); }
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      padding: 2rem;
+    }
 
-.avatar {
-    width: 40px; height: 40px;
-    border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 700; margin-right: 1rem; color: white;
-}
-.gradient-0 { background: linear-gradient(135deg, #f43f5e, #fb923c); }
-.gradient-1 { background: linear-gradient(135deg, #8b5cf6, #3b82f6); }
-.gradient-2 { background: linear-gradient(135deg, #10b981, #3b82f6); }
-.gradient-3 { background: linear-gradient(135deg, #f59e0b, #ef4444); }
-.gradient-4 { background: linear-gradient(135deg, #6366f1, #a855f7); }
+    .main-card { width: 100%; max-width: 450px; animation: fadeUp 1s ease forwards; }
 
-.info { flex: 1; overflow: hidden; }
-.info h4 { font-size: 1rem; margin-bottom: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.info p { font-size: 0.85rem; color: var(--accent-1); font-weight: 500; }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
 
-.branch-badge {
-    background: rgba(139, 92, 246, 0.15);
-    color: #c4b5fd;
-    padding: 0.1rem 0.4rem;
-    border-radius: 6px;
-    font-size: 0.7rem;
-    margin-left: 0.4rem;
-}
+    .badge {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      padding: 0.4rem 0.8rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
 
-/* ✨ 음력 및 특기사항 최적화 스타일 (모바일 대응) */
-.note-text {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    font-weight: 400;
-    margin-top: 0.1rem;
-    opacity: 0.8;
-    white-space: nowrap; 
-    overflow: hidden;
-    text-overflow: ellipsis; 
-}
+    /* Birthday List Items */
+    .birthday-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      max-height: 350px;
+      overflow-y: auto;
+    }
+    .birthday-list::-webkit-scrollbar { width: 6px; }
+    .birthday-list::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
 
-/* Dashboard Section */
-.dashboard { max-width: 1400px; margin: 0 auto 6rem; padding: 0 5%; }
-.dashboard-header {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 3rem; padding-bottom: 1rem;
-    border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; gap: 1rem;
-}
+    .birthday-item {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.02);
+      padding: 1rem;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: transform 0.3s ease;
+    }
+    .birthday-item:hover { transform: translateX(10px); background: rgba(255,255,255,0.05); }
 
-.months-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 1.5rem;
-}
+    .avatar {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; margin-right: 1rem; color: white;
+    }
+    .gradient-0 { background: linear-gradient(135deg, #f43f5e, #fb923c); }
+    .gradient-1 { background: linear-gradient(135deg, #8b5cf6, #3b82f6); }
+    .gradient-2 { background: linear-gradient(135deg, #10b981, #3b82f6); }
+    .gradient-3 { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+    .gradient-4 { background: linear-gradient(135deg, #6366f1, #a855f7); }
 
-.month-card {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    border-radius: 20px;
-    padding: 1.2rem;
-}
-.month-card .birthday-item { min-height: 55px; padding: 0.6rem; margin-bottom: 0.5rem; }
-.month-card .birthday-list { max-height: 280px; }
+    .info { flex: 1; overflow: hidden; }
+    .info h4 { font-size: 1rem; margin-bottom: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .info p { font-size: 0.85rem; color: var(--accent-1); font-weight: 500; }
 
-.month-title {
-    font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem;
-    display: flex; justify-content: space-between; align-items: center;
-}
+    .branch-badge {
+      background: rgba(139, 92, 246, 0.15);
+      color: #c4b5fd;
+      padding: 0.1rem 0.4rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      margin-left: 0.4rem;
+    }
 
-/* Search & Modal */
-.search-box { position: relative; flex: 1; min-width: 200px; max-width: 300px; }
-.search-box input {
-    width: 100%; padding: 0.6rem 1rem 0.6rem 2.2rem;
-    border-radius: 99px; border: 1px solid var(--glass-border);
-    background: rgba(0,0,0,0.2); color: white; outline: none;
-}
-.search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); }
+    /* 음력 및 특기사항 최적화 스타일 (모바일 대응) */
+    .note-text {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+      margin-top: 0.1rem;
+      opacity: 0.8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-.modal-overlay {
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
-    display: none; align-items: center; justify-content: center; z-index: 1000;
-}
-.modal-content { max-width: 400px; width: 90%; animation: fadeUp 0.3s ease; }
-.modal-form { display: flex; gap: 10px; margin-bottom: 1rem; }
-.modal-form input { flex: 1; padding: 0.7rem; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.2); color: white; outline: none; }
-.modal-result { margin-top: 1rem; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px; text-align: center; }
-.modal-result .highlight { font-size: 1.4rem; color: var(--accent-1); font-weight: 700; }
+    /* Dashboard Section */
+    .dashboard { max-width: 1400px; margin: 0 auto 6rem; padding: 0 5%; }
+    .dashboard-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 3rem; padding-bottom: 1rem;
+      border-bottom: 1px solid var(--glass-border); flex-wrap: wrap; gap: 1rem;
+    }
 
-/* Animations & Responsive */
-@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
 
-@media (max-width: 768px) {
-    .hero { flex-direction: column; text-align: center; margin-top: 2rem; }
-    .hero-title { font-size: 2.8rem; }
-    .hero-buttons { justify-content: center; }
-    .dashboard-header { flex-direction: column; align-items: stretch; }
-    .search-box { max-width: none; }
-}
+    .month-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 1.2rem;
+    }
+    .month-card .birthday-item { min-height: 55px; padding: 0.6rem; margin-bottom: 0.5rem; }
+    .month-card .birthday-list { max-height: 280px; }
 
-/* ========== 기능 추가분 스타일 (기존 디자인 톤 그대로) ========== */
+    .month-title {
+      font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
 
-/* 통계 칩 — 데이터가 있을 때만 표시 */
-.stats-row { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
-@media (max-width: 768px) { .stats-row { justify-content: center; } }
-.stat-chip {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    border-radius: 16px;
-    padding: 0.7rem 1.2rem;
-    display: flex; flex-direction: column; align-items: center;
-    min-width: 90px;
-    backdrop-filter: blur(10px);
-}
-.stat-chip strong { font-size: 1.4rem; font-family: 'Outfit', sans-serif; color: var(--accent-1); }
-.stat-chip span { font-size: 0.75rem; color: var(--text-secondary); }
+    /* Search & Modal */
+    .search-box { position: relative; flex: 1; min-width: 200px; max-width: 300px; }
+    .search-box input {
+      width: 100%; padding: 0.6rem 1rem 0.6rem 2.2rem;
+      border-radius: 99px; border: 1px solid var(--glass-border);
+      background: rgba(0,0,0,0.2); color: white; outline: none;
+    }
+    .search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); }
 
-/* 다가오는 생일 알림 카드 */
-.alert-card {
-    display: flex; align-items: center; gap: 1rem;
-    padding: 1.2rem 1.5rem;
-    position: absolute;
-    bottom: -30px; right: -10px;
-    border-color: rgba(236, 72, 153, 0.4);
-}
-.alert-icon { font-size: 1.8rem; }
-.alert-text { display: flex; flex-direction: column; }
-.alert-text strong { font-size: 0.95rem; }
-.alert-text span { font-size: 0.8rem; color: var(--text-secondary); }
-.floating-anim { animation: floating 3s ease-in-out infinite; }
-@keyframes floating { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@media (max-width: 768px) { .alert-card { position: static; margin-top: 1.5rem; } }
-@media (prefers-reduced-motion: reduce) { .floating-anim { animation: none; } }
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal-content { max-width: 400px; width: 90%; animation: fadeUp 0.3s ease; }
+    .modal-form { display: flex; gap: 10px; margin-bottom: 1rem; }
+    .modal-form input { flex: 1; padding: 0.7rem; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.2); color: white; outline: none; }
+    .modal-result { margin-top: 1rem; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 12px; text-align: center; }
+    .modal-result .highlight { font-size: 1.4rem; color: var(--accent-1); font-weight: 700; }
 
-/* 오늘 생일 강조 */
-.birthday-item.is-today {
-    border-color: var(--accent-1);
-    background: rgba(236, 72, 153, 0.08);
-}
+    /* Animations & Responsive */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
-/* 음력 태그 */
-.lunar-tag {
-    background: rgba(59, 130, 246, 0.18);
-    color: #93c5fd;
-    padding: 0.1rem 0.4rem;
-    border-radius: 6px;
-    font-size: 0.68rem;
-    margin-left: 0.4rem;
-    vertical-align: middle;
-}
-.lunar-origin { color: #93c5fd; font-size: 0.72rem; opacity: 0.85; }
+    @media (max-width: 768px) {
+      .hero { flex-direction: column; text-align: center; margin-top: 2rem; }
+      .hero-title { font-size: 2.8rem; }
+      .hero-buttons { justify-content: center; }
+      .dashboard-header { flex-direction: column; align-items: stretch; }
+      .search-box { max-width: none; }
+    }
 
-/* 월 카드 — 이번 달 강조 및 컴팩트 항목 */
-.month-card.is-current { border: 1px solid var(--accent-1); }
-.birthday-item.compact { padding: 0.55rem; margin-bottom: 5px; }
-.avatar.small { width: 30px; height: 30px; font-size: 0.8rem; border-radius: 9px; }
-.compact-name { font-size: 0.9rem; }
-.compact-name small { color: var(--text-secondary); font-weight: 400; }
-.compact-date { font-size: 0.75rem; }
-.note-inline {
-    display: inline; color: var(--text-secondary); font-weight: 400;
-    padding-left: 6px; font-size: 0.72rem;
-}
-.btn-icon-kakao.mini, .btn-icon-danger.mini { width: 26px; height: 26px; font-size: 0.65rem; }
+    /* ========== 기능 추가분 스타일 (기존 디자인 톤 그대로) ========== */
 
-/* 직접 추가 모달 */
-.modal-form-grid { display: flex; flex-direction: column; gap: 10px; }
-.modal-form-grid input[type="text"], .modal-form-grid input[type="number"] {
-    padding: 0.7rem; border-radius: 8px;
-    border: 1px solid var(--glass-border);
-    background: rgba(0,0,0,0.2); color: white; outline: none;
-    font-family: inherit;
-}
-.modal-form-grid input:focus, .modal-form input:focus, .search-box input:focus {
-    border-color: var(--accent-2);
-}
-.inline-fields { display: flex; gap: 10px; align-items: center; }
-.inline-fields input { flex: 1; min-width: 0; }
-.lunar-check {
-    display: flex; align-items: center; gap: 5px;
-    font-size: 0.85rem; color: var(--text-secondary);
-    white-space: nowrap; cursor: pointer;
-}
-.lunar-check input { accent-color: var(--accent-2); width: 16px; height: 16px; }
+    /* 통계 칩 — 데이터가 있을 때만 표시 */
+    .stats-row { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+    @media (max-width: 768px) { .stats-row { justify-content: center; } }
+    .stat-chip {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 0.7rem 1.2rem;
+      display: flex; flex-direction: column; align-items: center;
+      min-width: 90px;
+      backdrop-filter: blur(10px);
+    }
+    .stat-chip strong { font-size: 1.4rem; font-family: 'Outfit', sans-serif; color: var(--accent-1); }
+    .stat-chip span { font-size: 0.75rem; color: var(--text-secondary); }
 
-.modal-desc { font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-secondary); }
-.modal-content { position: relative; }
-.modal-close {
-    position: absolute; top: 14px; right: 16px;
-    background: transparent; color: var(--text-secondary);
-    font-size: 1rem; width: 28px; height: 28px; border-radius: 50%;
-}
-.modal-close:hover { background: rgba(255,255,255,0.1); color: white; }
-.small-note { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem; }
+    /* 다가오는 생일 알림 카드 */
+    .alert-card {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 1.2rem 1.5rem;
+      position: absolute;
+      bottom: -30px; right: -10px;
+      border-color: rgba(236, 72, 153, 0.4);
+    }
+    .alert-icon { font-size: 1.8rem; }
+    .alert-text { display: flex; flex-direction: column; }
+    .alert-text strong { font-size: 0.95rem; }
+    .alert-text span { font-size: 0.8rem; color: var(--text-secondary); }
+    .floating-anim { animation: floating 3s ease-in-out infinite; }
+    @keyframes floating { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @media (max-width: 768px) { .alert-card { position: static; margin-top: 1.5rem; } }
+    @media (prefers-reduced-motion: reduce) { .floating-anim { animation: none; } }
 
-/* 토스트 알림 */
-.toast {
-    position: fixed; bottom: 28px; left: 50%;
-    transform: translate(-50%, 20px);
-    background: rgba(30, 41, 59, 0.95);
-    border: 1px solid var(--glass-border);
-    color: var(--text-primary);
-    padding: 0.8rem 1.4rem; border-radius: 14px;
-    font-size: 0.9rem; opacity: 0; pointer-events: none;
-    transition: all 0.3s ease; z-index: 2000;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-    max-width: 90vw; text-align: center;
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
+    /* 오늘 생일 강조 */
+    .birthday-item.is-today {
+      border-color: var(--accent-1);
+      background: rgba(236, 72, 153, 0.08);
+    }
 
-/* 빈 상태 — 스크린샷처럼 좌측 정렬 유지 */
-.empty-state { padding: 3rem 0; color: var(--text-secondary); }
-.empty-state h3 { color: var(--text-primary); margin-bottom: 0.5rem; font-size: 1.3rem; }
-.empty-state .guide-text { margin-top: 0.6rem; font-size: 0.9rem; }
-.empty-state-mini { color: var(--text-primary); padding: 1.5rem 0; font-size: 1rem; }
+    /* 음력 태그 */
+    .lunar-tag {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      padding: 0.1rem 0.4rem;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      margin-left: 0.4rem;
+      vertical-align: middle;
+    }
+    .lunar-origin { color: #93c5fd; font-size: 0.72rem; opacity: 0.85; }
+    /* 변환 불가(해당 양력년도에 매핑 안 되는) 음력 날짜 표시 */
+    .lunar-approx { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
 
-    </style>
+    /* 월 카드 — 이번 달 강조 및 컴팩트 항목 */
+    .month-card.is-current { border: 1px solid var(--accent-1); }
+    .birthday-item.compact { padding: 0.55rem; margin-bottom: 5px; }
+    .avatar.small { width: 30px; height: 30px; font-size: 0.8rem; border-radius: 9px; }
+    .compact-name { font-size: 0.9rem; }
+    .compact-name small { color: var(--text-secondary); font-weight: 400; }
+    .compact-date { font-size: 0.75rem; }
+    .note-inline {
+      display: inline; color: var(--text-secondary); font-weight: 400;
+      padding-left: 6px; font-size: 0.72rem;
+    }
+    .btn-icon-kakao.mini, .btn-icon-danger.mini { width: 26px; height: 26px; font-size: 0.65rem; }
+
+    /* 직접 추가 모달 */
+    .modal-form-grid { display: flex; flex-direction: column; gap: 10px; }
+    .modal-form-grid input[type="text"], .modal-form-grid input[type="number"] {
+      padding: 0.7rem; border-radius: 8px;
+      border: 1px solid var(--glass-border);
+      background: rgba(0,0,0,0.2); color: white; outline: none;
+      font-family: inherit;
+    }
+    .modal-form-grid input:focus, .modal-form input:focus, .search-box input:focus {
+      border-color: var(--accent-2);
+    }
+    .inline-fields { display: flex; gap: 10px; align-items: center; }
+    .inline-fields input { flex: 1; min-width: 0; }
+    .lunar-check {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 0.85rem; color: var(--text-secondary);
+      white-space: nowrap; cursor: pointer;
+    }
+    .lunar-check input { accent-color: var(--accent-2); width: 16px; height: 16px; }
+
+    .modal-desc { font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-secondary); }
+    .modal-content { position: relative; }
+    .modal-close {
+      position: absolute; top: 14px; right: 16px;
+      background: transparent; color: var(--text-secondary);
+      font-size: 1rem; width: 28px; height: 28px; border-radius: 50%;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.1); color: white; }
+    .small-note { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem; }
+
+    /* 토스트 알림 */
+    .toast {
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translate(-50%, 20px);
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      padding: 0.8rem 1.4rem; border-radius: 14px;
+      font-size: 0.9rem; opacity: 0; pointer-events: none;
+      transition: all 0.3s ease; z-index: 2000;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* 빈 상태 — 스크린샷처럼 좌측 정렬 유지 */
+    .empty-state { padding: 3rem 0; color: var(--text-secondary); }
+    .empty-state h3 { color: var(--text-primary); margin-bottom: 0.5rem; font-size: 1.3rem; }
+    .empty-state .guide-text { margin-top: 0.6rem; font-size: 0.9rem; }
+    .empty-state-mini { color: var(--text-primary); padding: 1.5rem 0; font-size: 1rem; }
+
+    /* 스크린리더 전용 */
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    /* 설치 안내 / 업데이트 배너 */
+    .install-steps { margin: 0.4rem 0 0.6rem 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.92rem; }
+    .install-steps li { line-height: 1.5; }
+    .update-banner {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      display: none; align-items: center; gap: 0.7rem;
+      background: rgba(30,41,59,0.97); border: 1px solid var(--glass-border);
+      padding: 0.6rem 0.9rem; border-radius: 14px; z-index: 2500;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4); backdrop-filter: blur(10px);
+      font-size: 0.9rem; max-width: 92vw;
+    }
+    .update-banner .btn-primary, .update-banner .btn-secondary { padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+  </style>
 </head>
 
 <body>
-    <nav class="navbar">
-        <ul class="nav-links">
-            <li><a href="#home">홈</a></li>
-            <li><a href="#dashboard">데이터 관리</a></li>
-        </ul>
-    </nav>
-
-    <main>
-        <section id="home" class="hero">
-            <div class="hero-content">
-                <h1 class="hero-title"><span>설계사</span> 생일 관리</h1>
-                <div class="hero-buttons">
-                    <input type="file" id="excel-upload-main" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" style="display: none;">
-                    <button class="btn-primary large" onclick="document.getElementById('excel-upload-main').click()">데이터 업로드 📁</button>
-                    <button class="btn-secondary large" onclick="openAddModal()">직접 추가 ➕</button>
-                    <button class="btn-secondary large" id="hero-sample-download">양식 다운로드 ⬇️</button>
-                </div>
-                <div class="stats-row" id="stats-row" style="display:none;">
-                    <div class="stat-chip"><strong id="stat-total">0</strong><span>전체 등록</span></div>
-                    <div class="stat-chip"><strong id="stat-month">0</strong><span>이번 달</span></div>
-                    <div class="stat-chip"><strong id="stat-lunar">0</strong><span>음력 생일</span></div>
-                </div>
-            </div>
-
-            <div class="hero-visual">
-                <div class="glass-card main-card">
-                    <div class="card-header">
-                        <h3 id="current-month-title">이번 달 생일자</h3>
-                        <span class="badge" id="current-month-count">대기중</span>
-                    </div>
-                    <ul class="birthday-list" id="hero-birthday-list">
-                        <div class="empty-state-mini">데이터를 업로드하면 당월 생일자가 표시됩니다.</div>
-                    </ul>
-                </div>
-
-                <div class="glass-card alert-card floating-anim" id="hero-alert-card" style="display: none;">
-                    <div class="alert-icon">🎂</div>
-                    <div class="alert-text">
-                        <strong id="hero-alert-text">누군가의 생일이 다가옵니다!</strong>
-                        <span id="hero-alert-sub">선물을 준비하셨나요?</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="dashboard" class="dashboard">
-            <div class="dashboard-header">
-                <h2>전체 생일 데이터</h2>
-                <div class="search-box">
-                    <span class="search-icon">🔍</span>
-                    <input type="text" id="search-input" placeholder="이름으로 찾기 (예: 홍길동)">
-                </div>
-                <div class="controls flex-wrap">
-                    <button class="btn-secondary" onclick="openLunarModal()">음력 변환기 🌙</button>
-                    <input type="file" id="excel-upload-dash" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" style="display: none;">
-                    <button class="btn-secondary" onclick="document.getElementById('excel-upload-dash').click()">새 데이터 병합 📁</button>
-                    <button class="btn-secondary" id="export-data">백업 다운로드 💾</button>
-                    <button class="btn-secondary default-btn" id="dash-sample-download">양식 다운로드 ⬇️</button>
-                    <button class="btn-secondary danger" id="clear-data">전체 삭제 🗑️</button>
-                </div>
-            </div>
-
-            <div class="dashboard-content" id="dashboard-content">
-                <div class="empty-state">
-                    <h3>아직 등록된 데이터가 없습니다.</h3>
-                    <p>상단의 '데이터 업로드' 버튼을 통해 엑셀 파일을 업로드 해주세요.</p>
-                    <p class="guide-text">※ 처음이신가요? <strong>'양식 다운로드'</strong> 버튼을 통해 템플릿을 받아 작성해 보세요.</p>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- 음력 변환 모달 -->
-    <div class="modal-overlay" id="lunar-modal">
-        <div class="modal-content glass-card">
-            <button class="modal-close" onclick="closeLunarModal()">✕</button>
-            <h3 style="margin-bottom: 1.5rem; color: var(--accent-2);">올해의 양력 생일 찾기 (음력 → 양력)</h3>
-            <p class="modal-desc" id="lunar-modal-desc">
-                대상자의 음력 생일을 입력하면 올해 양력으로 며칠인지 계산해 드립니다.
-            </p>
-            <div class="modal-form">
-                <input type="number" id="lunar-m" placeholder="음력 월 (예: 5)" min="1" max="12">
-                <input type="number" id="lunar-d" placeholder="음력 일 (예: 15)" min="1" max="30">
-                <button class="btn-primary" onclick="convertLunarToSolar()">변환하기</button>
-            </div>
-            <div id="lunar-result" class="modal-result" style="display: none;"></div>
-        </div>
+  <nav class="navbar" aria-label="주요 메뉴">
+    <ul class="nav-links">
+      <li><a href="#home">홈</a></li>
+      <li><a href="#dashboard">데이터 관리</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-pill-sm" id="notify-toggle" type="button" aria-pressed="false">🔔 생일 알림</button>
+      <button class="btn-pill-sm" id="install-btn" type="button">⬇️ 앱 설치</button>
     </div>
+  </nav>
 
-    <!-- 직접 추가 모달 -->
-    <div class="modal-overlay" id="add-modal">
-        <div class="modal-content glass-card">
-            <button class="modal-close" onclick="closeAddModal()">✕</button>
-            <h3 style="margin-bottom: 1.5rem; color: var(--accent-1);">생일자 직접 추가</h3>
-            <div class="modal-form-grid">
-                <input type="text" id="add-name" placeholder="이름 (필수)">
-                <input type="text" id="add-branch" placeholder="지점명">
-                <div class="inline-fields">
-                    <input type="number" id="add-m" placeholder="월" min="1" max="12">
-                    <input type="number" id="add-d" placeholder="일" min="1" max="31">
-                    <label class="lunar-check"><input type="checkbox" id="add-lunar"> 음력</label>
-                </div>
-                <input type="text" id="add-note" placeholder="특이사항 (선택)">
-                <button class="btn-primary" onclick="addPersonManually()">추가하기</button>
-            </div>
+  <main>
+    <section id="home" class="hero">
+      <div class="hero-content">
+        <h1 class="hero-title"><span>설계사</span> 생일 관리</h1>
+        <div class="hero-buttons">
+          <input type="file" id="excel-upload-main" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" class="sr-only" aria-hidden="true" tabindex="-1">
+          <button class="btn-primary large" type="button" onclick="document.getElementById('excel-upload-main').click()">데이터 업로드 📁</button>
+          <button class="btn-secondary large" type="button" onclick="openAddModal()">직접 추가 ➕</button>
+          <button class="btn-secondary large" type="button" id="hero-sample-download">양식 다운로드 ⬇️</button>
         </div>
+        <div class="stats-row" id="stats-row" style="display:none;" aria-label="등록 현황 통계">
+          <div class="stat-chip"><strong id="stat-total">0</strong><span>전체 등록</span></div>
+          <div class="stat-chip"><strong id="stat-month">0</strong><span>이번 달</span></div>
+          <div class="stat-chip"><strong id="stat-lunar">0</strong><span>음력 생일</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="glass-card main-card">
+          <div class="card-header">
+            <h3 id="current-month-title">이번 달 생일자</h3>
+            <span class="badge" id="current-month-count">대기중</span>
+          </div>
+          <ul class="birthday-list" id="hero-birthday-list">
+            <div class="empty-state-mini">데이터를 업로드하면 당월 생일자가 표시됩니다.</div>
+          </ul>
+        </div>
+
+        <div class="glass-card alert-card floating-anim" id="hero-alert-card" style="display: none;" role="status">
+          <div class="alert-icon" aria-hidden="true">🎂</div>
+          <div class="alert-text">
+            <strong id="hero-alert-text">누군가의 생일이 다가옵니다!</strong>
+            <span id="hero-alert-sub">선물을 준비하셨나요?</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="dashboard">
+      <div class="dashboard-header">
+        <h2>전체 생일 데이터</h2>
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <label for="search-input" class="sr-only">이름 또는 지점명으로 검색</label>
+          <input type="text" id="search-input" placeholder="이름으로 찾기 (예: 홍길동)">
+        </div>
+        <div class="controls flex-wrap">
+          <button class="btn-secondary" type="button" onclick="openLunarModal()">음력 변환기 🌙</button>
+          <input type="file" id="excel-upload-dash" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" class="sr-only" aria-hidden="true" tabindex="-1">
+          <button class="btn-secondary" type="button" onclick="document.getElementById('excel-upload-dash').click()">새 데이터 병합 📁</button>
+          <button class="btn-secondary" type="button" id="export-data">백업 다운로드 💾</button>
+          <button class="btn-secondary" type="button" id="export-ics">캘린더 내보내기 📅</button>
+          <button class="btn-secondary" type="button" id="export-ics-apple" title="음력을 RSCALE로 무한 반복(애플 캘린더 전용)">Apple용 🍎</button>
+          <button class="btn-secondary" type="button" id="boundary-toggle" style="display:none;"></button>
+          <button class="btn-secondary default-btn" type="button" id="dash-sample-download">양식 다운로드 ⬇️</button>
+          <button class="btn-secondary danger" type="button" id="clear-data">전체 삭제 🗑️</button>
+        </div>
+      </div>
+
+      <div class="dashboard-content" id="dashboard-content">
+        <div class="empty-state">
+          <h3>아직 등록된 데이터가 없습니다.</h3>
+          <p>상단의 '데이터 업로드' 버튼을 통해 엑셀 파일을 업로드 해주세요.</p>
+          <p class="guide-text">※ 처음이신가요? <strong>'양식 다운로드'</strong> 버튼을 통해 템플릿을 받아 작성해 보세요.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 음력 변환 모달 -->
+  <div class="modal-overlay" id="lunar-modal">
+    <div class="modal-content glass-card" role="dialog" aria-modal="true" aria-label="음력 양력 변환기">
+      <button class="modal-close" type="button" onclick="closeLunarModal()" aria-label="닫기">✕</button>
+      <h3 style="margin-bottom: 1.5rem; color: var(--accent-2);">올해의 양력 생일 찾기 (음력 → 양력)</h3>
+      <p class="modal-desc" id="lunar-modal-desc">
+        대상자의 음력 생일을 입력하면 올해 양력으로 며칠인지 계산해 드립니다.
+      </p>
+      <div class="modal-form">
+        <label for="lunar-m" class="sr-only">음력 월</label>
+        <input type="number" id="lunar-m" placeholder="음력 월 (예: 5)" min="1" max="12">
+        <label for="lunar-d" class="sr-only">음력 일</label>
+        <input type="number" id="lunar-d" placeholder="음력 일 (예: 15)" min="1" max="30">
+        <button class="btn-primary" type="button" onclick="convertLunarToSolar()">변환하기</button>
+      </div>
+      <div id="lunar-result" class="modal-result" style="display: none;" role="status"></div>
     </div>
+  </div>
 
-    <!-- 토스트 -->
-    <div id="toast" class="toast"></div>
+  <!-- 직접 추가 모달 -->
+  <div class="modal-overlay" id="add-modal">
+    <div class="modal-content glass-card" role="dialog" aria-modal="true" aria-label="생일자 직접 추가">
+      <button class="modal-close" type="button" onclick="closeAddModal()" aria-label="닫기">✕</button>
+      <h3 style="margin-bottom: 1.5rem; color: var(--accent-1);">생일자 직접 추가</h3>
+      <div class="modal-form-grid">
+        <label for="add-name" class="sr-only">이름</label>
+        <input type="text" id="add-name" placeholder="이름 (필수)">
+        <label for="add-branch" class="sr-only">지점명</label>
+        <input type="text" id="add-branch" placeholder="지점명">
+        <div class="inline-fields">
+          <label for="add-m" class="sr-only">월</label>
+          <input type="number" id="add-m" placeholder="월" min="1" max="12">
+          <label for="add-d" class="sr-only">일</label>
+          <input type="number" id="add-d" placeholder="일" min="1" max="31">
+          <label class="lunar-check"><input type="checkbox" id="add-lunar"> 음력</label>
+          <label class="lunar-check"><input type="checkbox" id="add-leap"> 윤달</label>
+        </div>
+        <label for="add-note" class="sr-only">특이사항</label>
+        <input type="text" id="add-note" placeholder="특이사항 (선택)">
+        <button class="btn-primary" type="button" onclick="addPersonManually()">추가하기</button>
+      </div>
+    </div>
+  </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://unpkg.com/lunar-javascript/lunar.js"></script>
-    <script>
-// ==========================================================
-// 설계사 생일 관리 — 개선 버전
-// 핵심 변경:
-// 1) 음력 생일은 "원본(월/일)"을 저장하고, 표시할 때마다 올해 기준으로 변환
-// 2) 음력 11~12월의 연도 경계(양력 다음 해 1~2월) 자동 처리
-// 3) XSS 방지(HTML 이스케이프), 중복 병합 감지, 검색 개선, 백업 기능
-// ==========================================================
+  <!-- 앱 설치 안내 모달 -->
+  <div class="modal-overlay" id="install-modal">
+    <div class="modal-content glass-card" role="dialog" aria-modal="true" aria-label="앱 설치 방법">
+      <button class="modal-close" type="button" onclick="closeInstallHelp()" aria-label="닫기">✕</button>
+      <h3 style="margin-bottom: 1rem; color: var(--accent-2);">📲 앱 설치 방법</h3>
+      <div id="install-help-ios" style="display:none;">
+        <p class="modal-desc"><b>아이폰·아이패드 (Safari)</b></p>
+        <ol class="install-steps">
+          <li>하단/상단의 <b>공유</b> 버튼을 누릅니다.</li>
+          <li>목록에서 <b>"홈 화면에 추가"</b>를 선택합니다.</li>
+          <li><b>추가</b>를 누르면 홈 화면에 앱이 생깁니다.</li>
+        </ol>
+      </div>
+      <div id="install-help-android">
+        <p class="modal-desc"><b>안드로이드 / 데스크탑 (Chrome·Edge)</b></p>
+        <ol class="install-steps">
+          <li>브라우저 메뉴(⋮) 또는 주소창의 <b>설치 아이콘(⊕)</b>을 누릅니다.</li>
+          <li><b>"앱 설치"</b> 또는 <b>"홈 화면에 추가"</b>를 선택합니다.</li>
+          <li>설치하면 독립 창(앱)으로 실행됩니다.</li>
+        </ol>
+      </div>
+      <p class="small-note">설치하면 오프라인에서도 명단 조회·등록이 가능합니다.</p>
+    </div>
+  </div>
 
-let birthdays = [];
-const STORAGE_KEY = 'birthTrakData';
-const STORAGE_VER = 2; // 데이터 구조 버전
+  <!-- 새 버전 안내 배너 -->
+  <div id="update-banner" class="update-banner" role="status">
+    <span>🔄 새 버전이 있습니다.</span>
+    <button id="update-apply" class="btn-primary" type="button">업데이트</button>
+    <button id="update-dismiss" class="btn-secondary" type="button">나중에</button>
+  </div>
 
-document.addEventListener('DOMContentLoaded', () => {
-    loadFromLocalStorage();
+  <!-- 토스트 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    ['hero-sample-download', 'dash-sample-download'].forEach(id => {
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lunar-javascript/lunar.js"></script>
+  <script>
+    // ==========================================================
+    // 설계사 생일 관리 — 개선 버전 (PWA + 윤달/경계/캘린더)
+    // 핵심:
+    // 1) 음력 생일은 "원본(월/일)"을 저장하고, 표시할 때마다 올해 기준으로 변환
+    // 2) 음력 11~12월의 연도 경계(양력 다음 해 1~2월) 자동 처리
+    // 3) XSS 방지(HTML 이스케이프), 중복 병합 감지, 검색 개선, 백업 기능
+    // 4) 변환 불가 음력 날짜는 가장 가까운 실제 양력 날짜로 근사 표시(근사 표식)
+    // ==========================================================
+
+    let birthdays = [];
+    const STORAGE_KEY = 'birthTrakData';
+    const STORAGE_VER = 2; // 데이터 구조 버전
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromLocalStorage();
+
+      ['hero-sample-download', 'dash-sample-download'].forEach(id => {
         const btn = document.getElementById(id);
         if (btn) btn.addEventListener('click', downloadSampleExcel);
-    });
+      });
 
-    ['excel-upload-main', 'excel-upload-dash'].forEach(id => {
+      ['excel-upload-main', 'excel-upload-dash'].forEach(id => {
         const input = document.getElementById(id);
         if (input) input.addEventListener('change', handleExcelUpload);
-    });
+      });
 
-    const exportBtn = document.getElementById('export-data');
-    if (exportBtn) exportBtn.addEventListener('click', exportBackup);
+      const exportBtn = document.getElementById('export-data');
+      if (exportBtn) exportBtn.addEventListener('click', exportBackup);
 
-    const clearBtn = document.getElementById('clear-data');
-    if (clearBtn) {
+      const clearBtn = document.getElementById('clear-data');
+      if (clearBtn) {
         clearBtn.addEventListener('click', () => {
-            if (birthdays.length === 0) { showToast('삭제할 데이터가 없습니다.'); return; }
-            if (confirm("정말 모든 데이터를 삭제하시겠습니까?\n(삭제 전 '백업 다운로드'를 권장합니다)")) {
-                birthdays = [];
-                saveToLocalStorage();
-                renderAll();
-                showToast('전체 데이터가 삭제되었습니다.');
-            }
+          if (birthdays.length === 0) { showToast('삭제할 데이터가 없습니다.'); return; }
+          if (confirm("정말 모든 데이터를 삭제하시겠습니까?\n(삭제 전 '백업 다운로드'를 권장합니다)")) {
+            birthdays = [];
+            saveToLocalStorage();
+            renderAll();
+            showToast('전체 데이터가 삭제되었습니다.');
+          }
         });
-    }
+      }
 
-    // 모달 바깥 클릭 시 닫기
-    ['lunar-modal', 'add-modal'].forEach(id => {
+      // 모달 바깥 클릭 시 닫기
+      ['lunar-modal', 'add-modal', 'install-modal'].forEach(id => {
         const modal = document.getElementById(id);
         if (modal) modal.addEventListener('click', (e) => {
-            if (e.target === modal) modal.style.display = 'none';
+          if (e.target === modal) modal.style.display = 'none';
         });
+      });
+
+      // ESC 키로 모달 닫기 (접근성)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ['lunar-modal', 'add-modal', 'install-modal'].forEach(id => {
+            const m = document.getElementById(id);
+            if (m) m.style.display = 'none';
+          });
+        }
+      });
+
+      const searchInput = document.getElementById('search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => renderDashboard(e.target.value.trim()));
+      }
+
+      // Q3: 캘린더(.ics) 내보내기
+      const icsBtn = document.getElementById('export-ics');
+      if (icsBtn) icsBtn.addEventListener('click', exportICS);
+      const icsAppleBtn = document.getElementById('export-ics-apple');
+      if (icsAppleBtn) icsAppleBtn.addEventListener('click', exportICSApple);
+
+      // Q1: 음력 경계 토글
+      const boundaryBtn = document.getElementById('boundary-toggle');
+      if (boundaryBtn) boundaryBtn.addEventListener('click', () => {
+        const next = getBoundaryPref() === 'early' ? 'late' : 'early';
+        localStorage.setItem(BOUNDARY_PREF_KEY, next);
+        renderAll();
+        showToast(next === 'early' ? '이른 발생분(1~2월) 우선으로 표시합니다.' : '늦은 발생분(12월) 우선으로 표시합니다.');
+      });
+
+      // Q2: 윤달 체크 시 음력 자동 선택
+      const leapCb = document.getElementById('add-leap');
+      const lunarCb = document.getElementById('add-lunar');
+      if (leapCb && lunarCb) leapCb.addEventListener('change', () => { if (leapCb.checked) lunarCb.checked = true; });
+
+      // 음력 변환기 안내문에 올해 연도 동적 표시
+      const desc = document.getElementById('lunar-modal-desc');
+      if (desc) desc.textContent = `올해(${new Date().getFullYear()}년 기준) 대상자의 음력 생일을 입력하면 양력으로 며칠인지 계산해 드립니다.`;
+
+      renderAll();
+      initPwa();        // PWA: 서비스워커 등록, 설치 버튼
+      initNotifications(); // 생일 알림(로컬)
     });
 
-    const searchInput = document.getElementById('search-input');
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => renderDashboard(e.target.value.trim()));
-    }
-
-    // 음력 변환기 안내문에 올해 연도 동적 표시
-    const desc = document.getElementById('lunar-modal-desc');
-    if (desc) desc.textContent = `올해(${new Date().getFullYear()}년 기준) 대상자의 음력 생일을 입력하면 양력으로 며칠인지 계산해 드립니다.`;
-
-    renderAll();
-});
-
-/* ---------------- 저장 / 불러오기 ---------------- */
-function saveToLocalStorage() {
-    try {
+    /* ---------------- 저장 / 불러오기 ---------------- */
+    function saveToLocalStorage() {
+      try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ver: STORAGE_VER, items: birthdays }));
-    } catch (e) {
+      } catch (e) {
         console.error('저장 실패', e);
         showToast('저장 공간이 부족합니다. 백업 후 일부 데이터를 정리해 주세요.');
+      }
     }
-}
 
-function loadFromLocalStorage() {
-    try {
+    function loadFromLocalStorage() {
+      try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (!saved) { birthdays = []; return; }
 
         // 구버전(배열 그대로 저장) → 신버전 마이그레이션
         const items = Array.isArray(saved) ? saved : (saved.items || []);
-        birthdays = items.map(migrateRecord);
+        birthdays = items.map(migrateRecord).map(b => ({ ...b, isLeap: !!b.isLeap }));
         if (Array.isArray(saved)) saveToLocalStorage(); // 새 구조로 재저장
-    } catch (e) {
+      } catch (e) {
         birthdays = [];
+      }
     }
-}
 
-// 구버전 데이터: 음력이 양력으로 변환되어 저장 + note에 "(음력 m/d)" 표기
-// → 원본 음력 날짜를 복원해 isLunar 구조로 전환
-function migrateRecord(b) {
-    if (b.isLunar !== undefined) return b; // 이미 신버전
-    const rec = { ...b, isLunar: false };
-    const m = (b.note || '').match(/\(음력\s*(\d{1,2})[\/월]\s*(\d{1,2})일?\)/);
-    if (m) {
+    // 구버전 데이터: 음력이 양력으로 변환되어 저장 + note에 "(음력 m/d)" 표기
+    // → 원본 음력 날짜를 복원해 isLunar 구조로 전환
+    function migrateRecord(b) {
+      if (b.isLunar !== undefined) return b; // 이미 신버전
+      const rec = { ...b, isLunar: false };
+      const m = (b.note || '').match(/\(음력\s*(\d{1,2})[\/월]\s*(\d{1,2})일?\)/);
+      if (m) {
         rec.isLunar = true;
         rec.month = parseInt(m[1]); // 원본 음력 월/일로 되돌림
         rec.day = parseInt(m[2]);
         rec.note = (b.note || '').replace(m[0], '').trim();
+      }
+      return rec;
     }
-    return rec;
-}
 
-/* ---------------- 음력 → 양력 (연도 경계 처리) ---------------- */
-// targetYear의 양력 달력에서 이 음력 생일이 며칠인지 계산.
-// 음력 11~12월은 양력으로 이듬해 1~2월에 오므로, 음력 연도를 거꾸로 탐색한다.
-function lunarToSolarInYear(lunarM, lunarD, targetYear) {
-    for (const ly of [targetYear, targetYear - 1, targetYear + 1]) {
+    /* ---------------- 음력 경계 설정 (Q1) ---------------- */
+    // 음력 11·12월 생일은 한 양력연도에 두 번 나타날 수 있다(이른 1~2월 / 늦은 12월).
+    // 'late'(기본)=늦은 발생분 우선, 'early'=이른 발생분 우선.
+    const BOUNDARY_PREF_KEY = 'birthday_boundary_pref';
+    function getBoundaryPref() {
+      return localStorage.getItem(BOUNDARY_PREF_KEY) === 'early' ? 'early' : 'late';
+    }
+    function candidateYears(targetYear, pref) {
+      return pref === 'early'
+        ? [targetYear - 1, targetYear, targetYear + 1]
+        : [targetYear, targetYear - 1, targetYear + 1];
+    }
+
+    // 윤달(Q2): 해당 음력연도 ly에 실제 윤달이 lunarM월에 있을 때만 음수 월을 쓰고,
+    // 없으면 평달로 폴백(한국 관습: 윤달생은 평달에 쇔).
+    function resolveMonth(ly, lunarM, isLeap) {
+      if (!isLeap) return lunarM;
+      let lm = 0;
+      try { lm = LunarYear.fromYear(ly).getLeapMonth(); } catch (e) {}
+      return (lm === lunarM) ? -lunarM : lunarM;
+    }
+
+    /* ---------------- 음력 → 양력 (연도 경계 + 윤달 처리) ---------------- */
+    // targetYear의 양력 달력에서 이 음력 생일이 며칠인지 계산.
+    function lunarToSolarInYear(lunarM, lunarD, targetYear, opts = {}) {
+      const isLeap = !!opts.isLeap;
+      const pref = opts.boundaryPref || getBoundaryPref();
+      for (const ly of candidateYears(targetYear, pref)) {
+        const month = resolveMonth(ly, lunarM, isLeap);
         for (const d of [lunarD, lunarD === 30 ? 29 : null]) { // 작은달(29일) 보정
-            if (!d) continue;
-            try {
-                const solar = Lunar.fromYmd(ly, lunarM, d).getSolar();
-                if (solar.getYear() === targetYear) {
-                    return { m: solar.getMonth(), d: solar.getDay(), adjusted: d !== lunarD };
-                }
-            } catch (e) { /* 해당 연도에 없는 날짜 → 다음 후보 */ }
+          if (!d) continue;
+          try {
+            const solar = Lunar.fromYmd(ly, month, d).getSolar();
+            if (solar.getYear() === targetYear) {
+              return { m: solar.getMonth(), d: solar.getDay(), adjusted: d !== lunarD, leapUsed: month < 0 };
+            }
+          } catch (e) { /* 해당 연도에 없는 날짜 → 다음 후보 */ }
         }
+      }
+      return null;
     }
-    return null;
-}
 
-// 표시용: 올해 기준 양력 월/일 계산 (양력 데이터는 그대로)
-function getDisplayDate(b, year = new Date().getFullYear()) {
-    if (!b.isLunar) return { m: b.month, d: b.day, adjusted: false };
-    const conv = lunarToSolarInYear(b.month, b.day, year);
-    return conv || { m: b.month, d: b.day, adjusted: false, failed: true };
-}
+    // 변환 불가 시: 인접 연도를 포함해 "가장 가까운 실제 양력 날짜"를 근사로 반환.
+    // (예: 특정 해에는 음력 11/30이 그 양력년도에 없으나, 이듬해 1월 등에 실제로 존재)
+    function nearestSolarForLunar(lunarM, lunarD, targetYear, opts = {}) {
+      const isLeap = !!opts.isLeap;
+      const pref = opts.boundaryPref || getBoundaryPref();
+      for (const ly of candidateYears(targetYear, pref)) {
+        const month = resolveMonth(ly, lunarM, isLeap);
+        for (const d of [lunarD, lunarD === 30 ? 29 : null]) {
+          if (!d) continue;
+          try {
+            const s = Lunar.fromYmd(ly, month, d).getSolar();
+            return { m: s.getMonth(), d: s.getDay(), y: s.getYear(), adjusted: d !== lunarD, leapUsed: month < 0, approx: true };
+          } catch (e) { /* 다음 후보 */ }
+        }
+      }
+      return null;
+    }
 
-/* ---------------- 보안: HTML 이스케이프 ---------------- */
-function esc(str) {
-    return String(str ?? '')
+    // 표시용: 올해 기준 양력 월/일 계산 (양력 데이터는 그대로)
+    function getDisplayDate(b, year = new Date().getFullYear()) {
+      if (!b.isLunar) return { m: b.month, d: b.day, adjusted: false };
+      const opts = { isLeap: b.isLeap };
+      const conv = lunarToSolarInYear(b.month, b.day, year, opts);
+      if (conv) return conv;
+      // 해당 양력년도에 매핑 실패 → 가장 가까운 실제 양력 날짜로 근사(원본 음력 숫자를 양력처럼 쓰지 않음)
+      const near = nearestSolarForLunar(b.month, b.day, year, opts);
+      return near || { m: b.month, d: b.day, adjusted: false, failed: true };
+    }
+
+    /* ---------------- 보안: HTML 이스케이프 ---------------- */
+    function esc(str) {
+      return String(str ?? '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-/* ---------------- 토스트 알림 ---------------- */
-let toastTimer = null;
-function showToast(msg) {
-    const t = document.getElementById('toast');
-    if (!t) { alert(msg); return; }
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
-}
-
-/* ---------------- 모달 ---------------- */
-function openLunarModal() {
-    document.getElementById('lunar-m').value = '';
-    document.getElementById('lunar-d').value = '';
-    document.getElementById('lunar-result').style.display = 'none';
-    document.getElementById('lunar-modal').style.display = 'flex';
-}
-function closeLunarModal() { document.getElementById('lunar-modal').style.display = 'none'; }
-
-function openAddModal() {
-    ['add-name', 'add-branch', 'add-m', 'add-d', 'add-note'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('add-lunar').checked = false;
-    document.getElementById('add-modal').style.display = 'flex';
-    document.getElementById('add-name').focus();
-}
-function closeAddModal() { document.getElementById('add-modal').style.display = 'none'; }
-
-function addPersonManually() {
-    const name = document.getElementById('add-name').value.trim();
-    const branch = document.getElementById('add-branch').value.trim();
-    const m = parseInt(document.getElementById('add-m').value);
-    const d = parseInt(document.getElementById('add-d').value);
-    const note = document.getElementById('add-note').value.trim();
-    const isLunar = document.getElementById('add-lunar').checked;
-
-    if (!name) { showToast('이름을 입력해 주세요.'); return; }
-    if (!m || !d || m < 1 || m > 12 || d < 1 || d > 31) { showToast('올바른 월·일을 입력해 주세요.'); return; }
-    if (isLunar && d > 30) { showToast('음력은 최대 30일까지입니다.'); return; }
-
-    if (isDuplicate({ name, month: m, day: d, isLunar })) {
-        if (!confirm('같은 이름·날짜의 데이터가 이미 있습니다. 그래도 추가할까요?')) return;
     }
 
-    birthdays.push(makeRecord(name, m, d, branch, note, isLunar));
-    saveToLocalStorage();
-    renderAll();
-    closeAddModal();
-    showToast(`${name}님이 추가되었습니다.`);
-}
+    /* ---------------- 토스트 알림 ---------------- */
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) { alert(msg); return; }
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
 
-function convertLunarToSolar() {
-    const m = parseInt(document.getElementById('lunar-m').value);
-    const d = parseInt(document.getElementById('lunar-d').value);
-    const resultBox = document.getElementById('lunar-result');
+    /* ---------------- 모달 ---------------- */
+    function openLunarModal() {
+      document.getElementById('lunar-m').value = '';
+      document.getElementById('lunar-d').value = '';
+      document.getElementById('lunar-result').style.display = 'none';
+      document.getElementById('lunar-modal').style.display = 'flex';
+    }
+    function closeLunarModal() { document.getElementById('lunar-modal').style.display = 'none'; }
 
-    if (!m || !d || m < 1 || m > 12 || d < 1 || d > 30) {
+    function openAddModal() {
+      ['add-name', 'add-branch', 'add-m', 'add-d', 'add-note'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('add-lunar').checked = false;
+      document.getElementById('add-leap').checked = false;
+      document.getElementById('add-modal').style.display = 'flex';
+      document.getElementById('add-name').focus();
+    }
+    function closeAddModal() { document.getElementById('add-modal').style.display = 'none'; }
+
+    function addPersonManually() {
+      const name = document.getElementById('add-name').value.trim();
+      const branch = document.getElementById('add-branch').value.trim();
+      const m = parseInt(document.getElementById('add-m').value);
+      const d = parseInt(document.getElementById('add-d').value);
+      const note = document.getElementById('add-note').value.trim();
+      const isLeap = document.getElementById('add-leap').checked;
+      const isLunar = document.getElementById('add-lunar').checked || isLeap; // 윤달이면 음력
+
+      if (!name) { showToast('이름을 입력해 주세요.'); return; }
+      if (!m || !d || m < 1 || m > 12 || d < 1 || d > 31) { showToast('올바른 월·일을 입력해 주세요.'); return; }
+      if (isLunar && d > 30) { showToast('음력은 최대 30일까지입니다.'); return; }
+
+      if (isDuplicate({ name, month: m, day: d, isLunar, isLeap })) {
+        if (!confirm('같은 이름·날짜의 데이터가 이미 있습니다. 그래도 추가할까요?')) return;
+      }
+
+      birthdays.push(makeRecord(name, m, d, branch, note, isLunar, isLeap));
+      saveToLocalStorage();
+      renderAll();
+      closeAddModal();
+      showToast(`${name}님이 추가되었습니다.`);
+    }
+
+    function convertLunarToSolar() {
+      const m = parseInt(document.getElementById('lunar-m').value);
+      const d = parseInt(document.getElementById('lunar-d').value);
+      const resultBox = document.getElementById('lunar-result');
+
+      if (!m || !d || m < 1 || m > 12 || d < 1 || d > 30) {
         showToast('유효한 음력 월·일을 입력해 주세요. (일은 최대 30)');
         return;
-    }
+      }
 
-    const year = new Date().getFullYear();
-    const conv = lunarToSolarInYear(m, d, year);
-    if (conv) {
+      const year = new Date().getFullYear();
+      const conv = lunarToSolarInYear(m, d, year);
+      if (conv) {
         resultBox.innerHTML = `
-            <p>올해(${year}년)의 양력 날짜는</p>
-            <div class="highlight">${conv.m}월 ${conv.d}일</div>
-            ${conv.adjusted ? `<p class="small-note">※ 올해 음력 ${m}월은 29일까지라 29일로 계산했습니다.</p>` : ''}
+          <p>올해(${year}년)의 양력 날짜는</p>
+          <div class="highlight">${conv.m}월 ${conv.d}일</div>
+          ${conv.adjusted ? `<p class="small-note">※ 올해 음력 ${m}월은 29일까지라 29일로 계산했습니다.</p>` : ''}
         `;
-    } else {
+      } else {
         resultBox.innerHTML = `<p style="color:var(--danger)">올해 달력에서 해당 날짜를 찾지 못했습니다.</p>`;
+      }
+      resultBox.style.display = 'block';
     }
-    resultBox.style.display = 'block';
-}
 
-/* ---------------- 공유 ---------------- */
-function shareToKakao(name, branch) {
-    const branchText = branch ? `${branch} ` : '';
-    const text = `🎉 ${branchText}${name}님의 생일을 진심으로 축하드립니다!\n오늘 하루 행복한 일 가득하시고, 늘 건강과 좋은 일만 함께하시길 바랍니다 😊`;
+    /* ---------------- 공유 ---------------- */
+    function shareToKakao(name, branch) {
+      const branchText = branch ? `${branch} ` : '';
+      const text = `🎉 ${branchText}${name}님의 생일을 진심으로 축하드립니다!\n오늘 하루 행복한 일 가득하시고, 늘 건강과 좋은 일만 함께하시길 바랍니다 😊`;
 
-    if (navigator.share) {
+      if (navigator.share) {
         navigator.share({ title: '생일 축하', text }).catch(() => {});
-    } else {
+      } else if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(() => {
-            showToast('메시지가 복사되었습니다! 카톡에 붙여넣어 주세요.');
+          showToast('메시지가 복사되었습니다! 카톡에 붙여넣어 주세요.');
         });
+      } else {
+        showToast('이 브라우저에서는 자동 복사를 지원하지 않습니다.');
+      }
     }
-}
 
-window.deletePerson = function (id) {
-    const target = birthdays.find(b => b.id === id);
-    if (!target) return;
-    if (confirm(`${target.name}님을 삭제하시겠습니까?`)) {
+    window.deletePerson = function (id) {
+      const target = birthdays.find(b => b.id === id);
+      if (!target) return;
+      if (confirm(`${target.name}님을 삭제하시겠습니까?`)) {
         birthdays = birthdays.filter(b => b.id !== id);
         saveToLocalStorage();
         renderAll();
         showToast(`${target.name}님이 삭제되었습니다.`);
-    }
-};
+      }
+    };
 
-window.clearMonth = function (month) {
-    const count = birthdays.filter(b => getDisplayDate(b).m === month).length;
-    if (confirm(`${month}월 데이터 ${count}건을 모두 비울까요?`)) {
+    window.clearMonth = function (month) {
+      const count = birthdays.filter(b => getDisplayDate(b).m === month).length;
+      if (confirm(`${month}월 데이터 ${count}건을 모두 비울까요?`)) {
         birthdays = birthdays.filter(b => getDisplayDate(b).m !== month);
         saveToLocalStorage();
         renderAll();
-    }
-};
+      }
+    };
 
-/* ---------------- 데이터 생성 / 중복 ---------------- */
-function makeRecord(name, month, day, branch, note, isLunar) {
-    return {
+    /* ---------------- 데이터 생성 / 중복 ---------------- */
+    function makeRecord(name, month, day, branch, note, isLunar, isLeap) {
+      return {
         id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)),
         name: String(name).trim(),
-        month, day,             // 음력이면 "원본 음력" 월/일을 그대로 보관
-        isLunar: !!isLunar,
+        month, day, // 음력이면 "원본 음력" 월/일을 그대로 보관
+        isLunar: !!isLunar || !!isLeap, // 윤달은 음력의 한 종류
+        isLeap: !!isLeap,
         branch: branch ? String(branch).trim() : '',
         note: note ? String(note).trim() : ''
-    };
-}
+      };
+    }
 
-function isDuplicate(rec) {
-    return birthdays.some(b =>
-        b.name === rec.name && b.month === rec.month && b.day === rec.day && b.isLunar === !!rec.isLunar
-    );
-}
+    function isDuplicate(rec) {
+      return birthdays.some(b =>
+        b.name === rec.name && b.month === rec.month && b.day === rec.day &&
+        b.isLunar === !!rec.isLunar && (b.isLeap || false) === (rec.isLeap || false)
+      );
+    }
 
-/* ---------------- 엑셀 업로드 ---------------- */
-function handleExcelUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+    /* ---------------- 엑셀 업로드 ---------------- */
+    function handleExcelUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
         try {
-            const data = new Uint8Array(event.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-            const json = XLSX.utils.sheet_to_json(worksheet);
+          const data = new Uint8Array(event.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(worksheet);
 
-            if (json.length === 0) { showToast('파일이 비어있습니다.'); return; }
+          if (json.length === 0) { showToast('파일이 비어있습니다.'); return; }
 
-            const { added, skipped } = processExcelData(json);
-            if (added.length > 0 || skipped > 0) {
-                birthdays = [...birthdays, ...added];
-                saveToLocalStorage();
-                renderAll();
-                let msg = `${added.length}건 연동 성공!`;
-                if (skipped > 0) msg += ` (중복 ${skipped}건 제외)`;
-                showToast(msg);
-            } else {
-                showToast('데이터를 찾을 수 없습니다. 양식을 확인해 주세요.');
-            }
+          const { added, skipped } = processExcelData(json);
+          if (added.length > 0 || skipped > 0) {
+            birthdays = [...birthdays, ...added];
+            saveToLocalStorage();
+            renderAll();
+            let msg = `${added.length}건 연동 성공!`;
+            if (skipped > 0) msg += ` (중복 ${skipped}건 제외)`;
+            showToast(msg);
+          } else {
+            showToast('데이터를 찾을 수 없습니다. 양식을 확인해 주세요.');
+          }
         } catch (error) {
-            showToast('파일 분석 중 오류가 발생했습니다.');
+          showToast('파일 분석 중 오류가 발생했습니다.');
         }
-    };
-    reader.readAsArrayBuffer(file);
-    e.target.value = '';
-}
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
 
-function processExcelData(json) {
-    const added = [];
-    let skipped = 0;
+    function processExcelData(json) {
+      const added = [];
+      let skipped = 0;
 
-    json.forEach(row => {
+      json.forEach(row => {
         const name = row['이름'] || row['성명'] || row['Name'] || row['name'];
         const dateVal = row['생일'] || row['생년월일'] || row['양력생일'] || row['음력생일'] || row['날짜'];
         const branchVal = row['지점명'] || row['지점'] || row['소속'] || row['부서'];
         const noteVal = row['특이사항'] || row['비고'] || row['메모'];
         const typeVal = row['구분'] || row['음양'];
 
-        let isLunar = false;
+        let isLunar = false, isLeap = false;
         if (typeVal && String(typeVal).includes('음')) isLunar = true;
         if (noteVal && String(noteVal).includes('음력')) isLunar = true;
         if (dateVal && String(dateVal).includes('음')) isLunar = true;
         if (row['음력생일'] && !row['생일'] && !row['양력생일']) isLunar = true;
+        // 윤달 감지 (구분 '윤달' 또는 특이사항/날짜에 '윤')
+        if (typeVal && String(typeVal).includes('윤')) isLeap = true;
+        if (noteVal && String(noteVal).includes('윤달')) isLeap = true;
+        if (dateVal && String(dateVal).includes('윤')) isLeap = true;
+        if (isLeap) isLunar = true;
 
         if (!name || !dateVal) return;
         const parsed = parseDateString(dateVal);
         if (!parsed) return;
 
-        const rec = makeRecord(name, parsed.month, parsed.day, branchVal, noteVal, isLunar);
-        if (isDuplicate(rec) || added.some(a => a.name === rec.name && a.month === rec.month && a.day === rec.day && a.isLunar === rec.isLunar)) {
-            skipped++;
+        const rec = makeRecord(name, parsed.month, parsed.day, branchVal, noteVal, isLunar, isLeap);
+        if (isDuplicate(rec) || added.some(a => a.name === rec.name && a.month === rec.month && a.day === rec.day && a.isLunar === rec.isLunar && (a.isLeap || false) === (rec.isLeap || false))) {
+          skipped++;
         } else {
-            added.push(rec);
+          added.push(rec);
         }
-    });
-    return { added, skipped };
-}
+      });
+      return { added, skipped };
+    }
 
-function parseDateString(val) {
-    let m = null, d = null;
-    if (typeof val === 'number') {
+    function parseDateString(val) {
+      let m = null, d = null;
+      if (typeof val === 'number') {
         const dateObj = new Date(Math.round((val - 25569) * 86400 * 1000));
         m = dateObj.getUTCMonth() + 1;
         d = dateObj.getUTCDate();
-    } else if (typeof val === 'string') {
+      } else if (typeof val === 'string') {
         const str = val.replace(/\s+/g, '');
         const koMatch = str.match(/(\d{1,2})월(\d{1,2})일/);
         if (koMatch) {
-            m = parseInt(koMatch[1]); d = parseInt(koMatch[2]);
+          m = parseInt(koMatch[1]); d = parseInt(koMatch[2]);
         } else {
-            const match = str.match(/(\d{1,4})[./-](\d{1,2})[./-](\d{1,2})|(\d{1,2})[./-](\d{1,2})/);
-            if (match) {
-                if (match[1]) { m = parseInt(match[2]); d = parseInt(match[3]); }
-                else { m = parseInt(match[4]); d = parseInt(match[5]); }
-            }
+          const match = str.match(/(\d{1,4})[./-](\d{1,2})[./-](\d{1,2})|(\d{1,2})[./-](\d{1,2})/);
+          if (match) {
+            if (match[1]) { m = parseInt(match[2]); d = parseInt(match[3]); }
+            else { m = parseInt(match[4]); d = parseInt(match[5]); }
+          }
         }
+      }
+      return (m >= 1 && m <= 12 && d >= 1 && d <= 31) ? { month: m, day: d } : null;
     }
-    return (m >= 1 && m <= 12 && d >= 1 && d <= 31) ? { month: m, day: d } : null;
-}
 
-/* ---------------- 렌더링 ---------------- */
-function renderAll() {
-    renderCurrentMonthHero();
-    renderUpcomingAlert();
-    renderStats();
-    renderDashboard(document.getElementById('search-input')?.value.trim() || '');
-}
+    /* ---------------- 렌더링 ---------------- */
+    function renderAll() {
+      renderCurrentMonthHero();
+      renderUpcomingAlert();
+      renderStats();
+      updateBoundaryToggle();
+      renderDashboard(document.getElementById('search-input')?.value.trim() || '');
+    }
 
-function renderStats() {
-    const row = document.getElementById('stats-row');
-    if (!row) return;
-    if (birthdays.length === 0) { row.style.display = 'none'; return; }
-    const curM = new Date().getMonth() + 1;
-    row.style.display = 'flex';
-    document.getElementById('stat-total').textContent = birthdays.length;
-    document.getElementById('stat-month').textContent = birthdays.filter(b => getDisplayDate(b).m === curM).length;
-    document.getElementById('stat-lunar').textContent = birthdays.filter(b => b.isLunar).length;
-}
+    /* ---------------- Q1: 음력 경계 토글 UI ---------------- */
+    // 음력 11·12월 생일이 있을 때만 노출(없으면 의미가 없으므로 숨김).
+    function updateBoundaryToggle() {
+      const btn = document.getElementById('boundary-toggle');
+      if (!btn) return;
+      const has = birthdays.some(b => b.isLunar && (b.month === 11 || b.month === 12));
+      btn.style.display = has ? 'inline-flex' : 'none';
+      const pref = getBoundaryPref();
+      btn.textContent = pref === 'early' ? '음력경계: 이른쪽 🌙' : '음력경계: 늦은쪽 🌙';
+      btn.title = '음력 11·12월 생일이 한 양력연도에 두 번 올 때, 이른 발생분(1~2월)과 늦은 발생분(12월) 중 어느 쪽을 표시할지 선택합니다.';
+    }
 
-function renderCurrentMonthHero() {
-    const listContainer = document.getElementById('hero-birthday-list');
-    const badge = document.getElementById('current-month-count');
-    const today = new Date();
-    const curM = today.getMonth() + 1;
-    const curD = today.getDate();
+    function renderStats() {
+      const row = document.getElementById('stats-row');
+      if (!row) return;
+      if (birthdays.length === 0) { row.style.display = 'none'; return; }
+      const curM = new Date().getMonth() + 1;
+      row.style.display = 'flex';
+      document.getElementById('stat-total').textContent = birthdays.length;
+      document.getElementById('stat-month').textContent = birthdays.filter(b => getDisplayDate(b).m === curM).length;
+      document.getElementById('stat-lunar').textContent = birthdays.filter(b => b.isLunar).length;
+    }
 
-    if (birthdays.length === 0) {
+    function renderCurrentMonthHero() {
+      const listContainer = document.getElementById('hero-birthday-list');
+      const badge = document.getElementById('current-month-count');
+      const today = new Date();
+      const curM = today.getMonth() + 1;
+      const curD = today.getDate();
+
+      if (birthdays.length === 0) {
         badge.textContent = '대기중';
         listContainer.innerHTML = `<div class="empty-state-mini">데이터를 업로드해 주세요.</div>`;
         return;
-    }
+      }
 
-    const items = birthdays
+      const items = birthdays
         .map(b => ({ ...b, disp: getDisplayDate(b) }))
         .filter(b => b.disp.m === curM)
         .sort((a, b) => a.disp.d - b.disp.d);
 
-    badge.textContent = `이번 달 ${items.length}명`;
+      badge.textContent = `이번 달 ${items.length}명`;
 
-    if (items.length === 0) {
+      if (items.length === 0) {
         listContainer.innerHTML = `<div class="empty-state-mini">이번 달 생일자가 없습니다. 🍃</div>`;
         return;
-    }
+      }
 
-    listContainer.innerHTML = '';
-    items.forEach((b, i) => {
+      listContainer.innerHTML = '';
+      items.forEach((b, i) => {
         const diff = b.disp.d - curD;
         const dDay = diff === 0 ? '오늘! 🎉' : (diff > 0 ? `D-${diff}` : '지남');
-        const lunarTag = b.isLunar ? `<span class="lunar-tag">음 ${b.month}/${b.day}</span>` : '';
+        const lunarTag = b.isLunar ? `<span class="lunar-tag${b.disp.approx ? ' lunar-approx' : ''}">${b.isLeap ? '윤' : '음'} ${b.month}/${b.day}${b.disp.approx ? '≈' : ''}</span>` : '';
         const branch = b.branch ? `<span class="branch-badge">${esc(b.branch)}</span>` : '';
         const note = b.note ? `<span class="note-text">${esc(b.note)}</span>` : '';
 
         const li = document.createElement('li');
         li.className = 'birthday-item' + (diff === 0 ? ' is-today' : '');
         li.innerHTML = `
-            <div class="avatar gradient-${i % 5}">${esc(b.name.charAt(0))}</div>
-            <div class="info">
-                <h4>${esc(b.name)}${branch}${lunarTag}</h4>
-                <p>${curM}/${b.disp.d} · ${dDay}${note}</p>
-            </div>
-            <div class="action" style="display:flex; gap:10px;">
-                <button class="btn-icon-kakao share-btn" data-name="${esc(b.name)}" data-branch="${esc(b.branch)}" title="축하 메시지 보내기">💬</button>
-                <button class="btn-icon-danger" onclick="deletePerson('${b.id}')" title="삭제">✕</button>
-            </div>
+          <div class="avatar gradient-${i % 5}" aria-hidden="true">${esc(b.name.charAt(0))}</div>
+          <div class="info">
+            <h4>${esc(b.name)}${branch}${lunarTag}</h4>
+            <p>${curM}/${b.disp.d} · ${dDay}${note}</p>
+          </div>
+          <div class="action" style="display:flex; gap:10px;">
+            <button class="btn-icon-kakao share-btn" type="button" data-name="${esc(b.name)}" data-branch="${esc(b.branch)}" aria-label="${esc(b.name)}님에게 축하 메시지 보내기" title="축하 메시지 보내기">💬</button>
+            <button class="btn-icon-danger" type="button" onclick="deletePerson('${b.id}')" aria-label="${esc(b.name)}님 삭제" title="삭제">✕</button>
+          </div>
         `;
         listContainer.appendChild(li);
-    });
-    attachShareEvents(listContainer);
-}
-
-// 7일 이내 다가오는 생일 알림 (월 경계 포함)
-function renderUpcomingAlert() {
-    const card = document.getElementById('hero-alert-card');
-    if (!card) return;
-    if (birthdays.length === 0) { card.style.display = 'none'; return; }
-
-    const today = new Date();
-    const year = today.getFullYear();
-    const upcoming = [];
-
-    birthdays.forEach(b => {
-        const disp = getDisplayDate(b, year);
-        let target = new Date(year, disp.m - 1, disp.d);
-        const base = new Date(year, today.getMonth(), today.getDate());
-        let diff = Math.round((target - base) / 86400000);
-        if (diff < 0) { // 올해 지났으면 내년 날짜로
-            const next = getDisplayDate(b, year + 1);
-            target = new Date(year + 1, next.m - 1, next.d);
-            diff = Math.round((target - base) / 86400000);
-        }
-        if (diff >= 0 && diff <= 7) upcoming.push({ name: b.name, diff });
-    });
-
-    if (upcoming.length === 0) { card.style.display = 'none'; return; }
-
-    upcoming.sort((a, b) => a.diff - b.diff);
-    const first = upcoming[0];
-    const dText = first.diff === 0 ? '오늘' : `D-${first.diff}`;
-    const others = upcoming.length > 1 ? ` 외 ${upcoming.length - 1}명` : '';
-    document.getElementById('hero-alert-text').textContent = `${first.name}님${others}의 생일이 ${dText}!`;
-    document.getElementById('hero-alert-sub').textContent = '축하 준비는 되셨나요? 🎁';
-    card.style.display = 'flex';
-}
-
-function renderDashboard(query = '') {
-    const container = document.getElementById('dashboard-content');
-
-    if (birthdays.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <h3>아직 등록된 데이터가 없습니다.</h3>
-                <p>상단의 '데이터 업로드' 버튼을 통해 엑셀 파일을 업로드 해주세요.</p>
-                <p class="guide-text">※ 처음이신가요? <strong>'양식 다운로드'</strong> 버튼을 통해 템플릿을 받아 작성해 보세요.</p>
-            </div>`;
-        return;
+      });
+      attachShareEvents(listContainer);
     }
 
-    const q = query.toLowerCase();
-    const matches = (b) => !q || b.name.toLowerCase().includes(q) || (b.branch || '').toLowerCase().includes(q);
+    // 7일 이내 다가오는 생일 알림 (월 경계 포함)
+    function renderUpcomingAlert() {
+      const card = document.getElementById('hero-alert-card');
+      if (!card) return;
+      if (birthdays.length === 0) { card.style.display = 'none'; return; }
 
-    let html = '<div class="months-grid">';
-    const curM = new Date().getMonth() + 1;
-    let shown = 0;
+      const upcoming = computeUpcoming(7);
 
-    for (let m = 1; m <= 12; m++) {
+      if (upcoming.length === 0) { card.style.display = 'none'; return; }
+
+      const first = upcoming[0];
+      const dText = first.diff === 0 ? '오늘' : `D-${first.diff}`;
+      const others = upcoming.length > 1 ? ` 외 ${upcoming.length - 1}명` : '';
+      document.getElementById('hero-alert-text').textContent = `${first.name}님${others}의 생일이 ${dText}!`;
+      document.getElementById('hero-alert-sub').textContent = '축하 준비는 되셨나요? 🎁';
+      card.style.display = 'flex';
+    }
+
+    // 향후 windowDays일 이내 생일자 목록(가까운 순). 알림/UI 공용.
+    function computeUpcoming(windowDays) {
+      const today = new Date();
+      const year = today.getFullYear();
+      const base = new Date(year, today.getMonth(), today.getDate());
+      const list = [];
+      birthdays.forEach(b => {
+        const disp = getDisplayDate(b, year);
+        let target = new Date(year, disp.m - 1, disp.d);
+        let diff = Math.round((target - base) / 86400000);
+        if (diff < 0) { // 올해 지났으면 내년 날짜로
+          const next = getDisplayDate(b, year + 1);
+          target = new Date(year + 1, next.m - 1, next.d);
+          diff = Math.round((target - base) / 86400000);
+        }
+        if (diff >= 0 && diff <= windowDays) list.push({ name: b.name, branch: b.branch, diff });
+      });
+      list.sort((a, b) => a.diff - b.diff);
+      return list;
+    }
+
+    function renderDashboard(query = '') {
+      const container = document.getElementById('dashboard-content');
+
+      if (birthdays.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>아직 등록된 데이터가 없습니다.</h3>
+            <p>상단의 '데이터 업로드' 버튼을 통해 엑셀 파일을 업로드 해주세요.</p>
+            <p class="guide-text">※ 처음이신가요? <strong>'양식 다운로드'</strong> 버튼을 통해 템플릿을 받아 작성해 보세요.</p>
+          </div>`;
+        return;
+      }
+
+      const q = query.toLowerCase();
+      const matches = (b) => !q || b.name.toLowerCase().includes(q) || (b.branch || '').toLowerCase().includes(q);
+
+      let html = '<div class="months-grid">';
+      const curM = new Date().getMonth() + 1;
+      let shown = 0;
+
+      for (let m = 1; m <= 12; m++) {
         const mItems = birthdays
-            .map(b => ({ ...b, disp: getDisplayDate(b) }))
-            .filter(b => b.disp.m === m && matches(b))
-            .sort((a, b) => a.disp.d - b.disp.d);
+          .map(b => ({ ...b, disp: getDisplayDate(b) }))
+          .filter(b => b.disp.m === m && matches(b))
+          .sort((a, b) => a.disp.d - b.disp.d);
 
         if (q && mItems.length === 0) continue; // 검색 시 결과 없는 달은 숨김
         shown += mItems.length;
 
         html += `
-            <div class="month-card ${m === curM ? 'is-current' : ''}">
-                <div class="month-title">
-                    <span>${m}월 <small>${mItems.length}명</small></span>
-                    ${(!q && mItems.length > 0) ? `<button class="btn-clear-month" onclick="clearMonth(${m})">비우기</button>` : ''}
-                </div>
-                <ul class="birthday-list">
-                    ${mItems.map((b, idx) => `
-                        <li class="birthday-item compact">
-                            <div class="avatar small gradient-${idx % 5}">${esc(b.name.charAt(0))}</div>
-                            <div class="info">
-                                <h4 class="compact-name">${esc(b.name)} <small>${esc(b.branch)}</small>${b.isLunar ? `<span class="lunar-tag">음</span>` : ''}</h4>
-                                <p class="compact-date">${m}/${b.disp.d}${b.isLunar ? ` <span class="lunar-origin">(음 ${b.month}/${b.day})</span>` : ''}${b.note ? `<span class="note-inline">${esc(b.note)}</span>` : ''}</p>
-                            </div>
-                            <div class="action" style="display:flex; gap:6px;">
-                                <button class="btn-icon-kakao share-btn mini" data-name="${esc(b.name)}" data-branch="${esc(b.branch)}">💬</button>
-                                <button class="btn-icon-danger mini" onclick="deletePerson('${b.id}')">✕</button>
-                            </div>
-                        </li>
-                    `).join('')}
-                </ul>
+          <div class="month-card ${m === curM ? 'is-current' : ''}">
+            <div class="month-title">
+              <span>${m}월 <small>${mItems.length}명</small></span>
+              ${(!q && mItems.length > 0) ? `<button class="btn-clear-month" type="button" onclick="clearMonth(${m})">비우기</button>` : ''}
             </div>
+            <ul class="birthday-list">
+              ${mItems.map((b, idx) => `
+                <li class="birthday-item compact">
+                  <div class="avatar small gradient-${idx % 5}" aria-hidden="true">${esc(b.name.charAt(0))}</div>
+                  <div class="info">
+                    <h4 class="compact-name">${esc(b.name)} <small>${esc(b.branch)}</small>${b.isLunar ? `<span class="lunar-tag${b.disp.approx ? ' lunar-approx' : ''}">${b.isLeap ? '윤' : '음'}</span>` : ''}</h4>
+                    <p class="compact-date">${m}/${b.disp.d}${b.isLunar ? ` <span class="lunar-origin">(${b.isLeap ? '윤' : '음'} ${b.month}/${b.day}${b.disp.approx ? '≈' : ''})</span>` : ''}${b.note ? `<span class="note-inline">${esc(b.note)}</span>` : ''}</p>
+                  </div>
+                  <div class="action" style="display:flex; gap:6px;">
+                    <button class="btn-icon-kakao share-btn mini" type="button" data-name="${esc(b.name)}" data-branch="${esc(b.branch)}" aria-label="${esc(b.name)}님에게 축하 메시지 보내기">💬</button>
+                    <button class="btn-icon-danger mini" type="button" onclick="deletePerson('${b.id}')" aria-label="${esc(b.name)}님 삭제">✕</button>
+                  </div>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
         `;
-    }
-    html += '</div>';
+      }
+      html += '</div>';
 
-    if (q && shown === 0) {
+      if (q && shown === 0) {
         html = `<div class="empty-state"><h3>'${esc(query)}' 검색 결과가 없습니다.</h3><p>이름 또는 지점명으로 다시 검색해 보세요.</p></div>`;
+      }
+
+      container.innerHTML = html;
+      attachShareEvents(container);
     }
 
-    container.innerHTML = html;
-    attachShareEvents(container);
-}
-
-function attachShareEvents(parent) {
-    parent.querySelectorAll('.share-btn').forEach(btn => {
+    function attachShareEvents(parent) {
+      parent.querySelectorAll('.share-btn').forEach(btn => {
         btn.onclick = (e) => shareToKakao(e.currentTarget.dataset.name, e.currentTarget.dataset.branch);
-    });
-}
+      });
+    }
 
-/* ---------------- 양식 / 백업 ---------------- */
-function downloadSampleExcel() {
-    const data = [
+    /* ---------------- 양식 / 백업 ---------------- */
+    function downloadSampleExcel() {
+      const data = [
         ["이름", "생일", "구분", "지점명", "특이사항"],
         ["홍길동", "05-15", "음력", "스타지점", "축하 메시지 예시"],
-        ["김영희", "11-03", "양력", "행복지점", ""]
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "생일목록");
-    XLSX.writeFile(wb, "생일관리_양식.xlsx");
-}
+        ["김영희", "11-03", "양력", "행복지점", ""],
+        ["이몽룡", "06-15", "윤달", "달빛지점", "윤달 생일 예시"]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "생일목록");
+      XLSX.writeFile(wb, "생일관리_양식.xlsx");
+    }
 
-// 현재 데이터를 양식과 같은 형태로 내보내기 → 그대로 다시 업로드해 복원 가능
-function exportBackup() {
-    if (birthdays.length === 0) { showToast('내보낼 데이터가 없습니다.'); return; }
-    const rows = [["이름", "생일", "구분", "지점명", "특이사항"]];
-    birthdays.forEach(b => {
+    // 현재 데이터를 양식과 같은 형태로 내보내기 → 그대로 다시 업로드해 복원 가능
+    function exportBackup() {
+      if (birthdays.length === 0) { showToast('내보낼 데이터가 없습니다.'); return; }
+      const rows = [["이름", "생일", "구분", "지점명", "특이사항"]];
+      birthdays.forEach(b => {
         rows.push([
-            b.name,
-            `${String(b.month).padStart(2, '0')}-${String(b.day).padStart(2, '0')}`,
-            b.isLunar ? '음력' : '양력',
-            b.branch || '',
-            b.note || ''
+          b.name,
+          `${String(b.month).padStart(2, '0')}-${String(b.day).padStart(2, '0')}`,
+          b.isLeap ? '윤달' : (b.isLunar ? '음력' : '양력'),
+          b.branch || '',
+          b.note || ''
         ]);
-    });
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "생일목록");
-    const today = new Date();
-    const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
-    XLSX.writeFile(wb, `생일관리_백업_${stamp}.xlsx`);
-    showToast(`${birthdays.length}건이 백업 파일로 저장되었습니다.`);
-}
+      });
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "생일목록");
+      const today = new Date();
+      const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
+      XLSX.writeFile(wb, `생일관리_백업_${stamp}.xlsx`);
+      showToast(`${birthdays.length}건이 백업 파일로 저장되었습니다.`);
+    }
 
-    </script>
+    /* ==========================================================
+     * Q3: 캘린더(.ics) 내보내기
+     * - 양력 생일: DTSTART + RRULE(FREQ=YEARLY)로 매년 반복(1개 이벤트)
+     * - 음력/윤달 생일: 매년 양력 날짜가 달라 RRULE 불가 → 향후 N년 명시 이벤트
+     * - 각 이벤트에 "당일 오전 9시" 알림(VALARM) 포함 → 캘린더 앱이 매일 아침 알림
+     * - 캘린더 앱에서 한 번 가져오면, 앱을 켜지 않아도 알림이 동작
+     * ========================================================== */
+    const ICS_YEARS_AHEAD = 30;    // 음력 명시 이벤트 생성 범위(올해 포함 30년 — 사실상 한계 제거)
+    const ICS_ALARM_TRIGGER = 'PT9H'; // 자정 기준 +9시간 = 당일 오전 9시
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function icsEscape(s) {
+      return String(s ?? '')
+        .replace(/\\/g, '\\\\').replace(/;/g, '\\;')
+        .replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    }
+    // RFC 5545: 한 줄 75옥텟 제한 → 멀티바이트(한글) 안전 폴딩
+    function icsFold(line) {
+      const enc = new TextEncoder();
+      if (enc.encode(line).length <= 75) return line;
+      let out = '', cur = '', curBytes = 0, first = true;
+      for (const ch of line) {
+        const b = enc.encode(ch).length;
+        const limit = first ? 75 : 74; // 이어지는 줄은 선행 공백 1옥텟 포함
+        if (curBytes + b > limit) {
+          out += (first ? '' : '\r\n ') + cur;
+          first = false; cur = ch; curBytes = b;
+        } else { cur += ch; curBytes += b; }
+      }
+      out += (first ? '' : '\r\n ') + cur;
+      return out;
+    }
+
+    function exportICS() {
+      if (birthdays.length === 0) { showToast('내보낼 데이터가 없습니다.'); return; }
+      const now = new Date();
+      const dtstamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(now.getUTCSeconds())}Z`;
+      const startYear = now.getFullYear();
+      const lines = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//birthday-manager//KO//',
+        'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:생일 관리'
+      ];
+
+      function pushEvent(uid, dateStr, summary, desc, rrule) {
+        lines.push('BEGIN:VEVENT');
+        lines.push('UID:' + uid);
+        lines.push('DTSTAMP:' + dtstamp);
+        lines.push('DTSTART;VALUE=DATE:' + dateStr);
+        lines.push('SUMMARY:' + icsEscape(summary));
+        if (desc) lines.push('DESCRIPTION:' + icsEscape(desc));
+        if (rrule) lines.push('RRULE:' + rrule);
+        lines.push('TRANSP:TRANSPARENT');
+        lines.push('BEGIN:VALARM');
+        lines.push('ACTION:DISPLAY');
+        lines.push('DESCRIPTION:' + icsEscape(summary));
+        lines.push('TRIGGER;RELATED=START:' + ICS_ALARM_TRIGGER);
+        lines.push('END:VALARM');
+        lines.push('END:VEVENT');
+      }
+
+      let solarCount = 0, lunarEventCount = 0;
+      birthdays.forEach(b => {
+        const branch = b.branch ? ` (${b.branch})` : '';
+        const summary = `🎂 ${b.name}${branch} 생일`;
+        if (!b.isLunar) {
+          const dateStr = `${startYear}${pad2(b.month)}${pad2(b.day)}`;
+          pushEvent(`solar-${b.id}@birthday-manager`, dateStr, summary, '양력 생일', 'FREQ=YEARLY');
+          solarCount++;
+        } else {
+          const label = b.isLeap ? '윤달' : '음력';
+          for (let y = startYear; y < startYear + ICS_YEARS_AHEAD; y++) {
+            const disp = getDisplayDate(b, y);
+            if (disp.failed) continue; // 환산 불가 연도는 건너뜀(부정확 알림 방지)
+            const realYear = disp.y || y;
+            const dateStr = `${realYear}${pad2(disp.m)}${pad2(disp.d)}`;
+            const desc = `${label} ${b.month}/${b.day} 환산${disp.approx ? ' (근사)' : ''}`;
+            pushEvent(`lunar-${b.id}-${y}@birthday-manager`, dateStr, summary, desc, null);
+            lunarEventCount++;
+          }
+        }
+      });
+
+      lines.push('END:VCALENDAR');
+      const content = lines.map(icsFold).join('\r\n');
+      const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = `${startYear}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+      a.href = url;
+      a.download = `생일_캘린더_${stamp}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`캘린더 파일을 내보냈습니다. (양력 ${solarCount}명 매년반복 + 음력 ${lunarEventCount}건)`);
+    }
+
+    // Apple(iOS/macOS) 캘린더 전용: 음력 평달은 RSCALE=CHINESE로 1개 이벤트 무한 반복.
+    // 양력은 표준 RRULE, 윤달은 RSCALE 단일 반복이 까다로워 30년 명시로 안전 처리.
+    // 주의: Google 캘린더는 RSCALE을 무시하므로 음력 평달 일정이 사라질 수 있음 → 애플 전용.
+    function exportICSApple() {
+      if (birthdays.length === 0) { showToast('내보낼 데이터가 없습니다.'); return; }
+      const now = new Date();
+      const dtstamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(now.getUTCSeconds())}Z`;
+      const startYear = now.getFullYear();
+      const lines = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//birthday-manager//KO//',
+        'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:생일 관리 (Apple)'
+      ];
+      function emit(uid, dateStr, summary, desc, rrule) {
+        lines.push('BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + dtstamp, 'DTSTART;VALUE=DATE:' + dateStr,
+          'SUMMARY:' + icsEscape(summary));
+        if (desc) lines.push('DESCRIPTION:' + icsEscape(desc));
+        if (rrule) lines.push('RRULE:' + rrule);
+        lines.push('TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY',
+          'DESCRIPTION:' + icsEscape(summary), 'TRIGGER;RELATED=START:' + ICS_ALARM_TRIGGER,
+          'END:VALARM', 'END:VEVENT');
+      }
+      let solar = 0, lunarR = 0, leap = 0;
+      birthdays.forEach(b => {
+        const branch = b.branch ? ` (${b.branch})` : '';
+        const summary = `🎂 ${b.name}${branch} 생일`;
+        if (!b.isLunar) {
+          emit(`solar-${b.id}@birthday-manager`, `${startYear}${pad2(b.month)}${pad2(b.day)}`,
+            summary, '양력 생일', 'FREQ=YEARLY');
+          solar++;
+        } else if (!b.isLeap) {
+          const disp = getDisplayDate(b, startYear);
+          const realYear = disp.y || startYear;
+          emit(`lunarR-${b.id}@birthday-manager`, `${realYear}${pad2(disp.m)}${pad2(disp.d)}`,
+            summary, `음력 ${b.month}/${b.day} · RSCALE 자동 반복`, 'FREQ=YEARLY;RSCALE=CHINESE;SKIP=FORWARD');
+          lunarR++;
+        } else {
+          // 윤달: 30년 명시
+          for (let y = startYear; y < startYear + ICS_YEARS_AHEAD; y++) {
+            const disp = getDisplayDate(b, y);
+            if (disp.failed) continue;
+            const realYear = disp.y || y;
+            emit(`leap-${b.id}-${y}@birthday-manager`, `${realYear}${pad2(disp.m)}${pad2(disp.d)}`,
+              summary, `윤달 ${b.month}/${b.day} 환산${disp.approx ? ' (근사)' : ''}`, null);
+            leap++;
+          }
+        }
+      });
+      lines.push('END:VCALENDAR');
+      const content = lines.map(icsFold).join('\r\n');
+      const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = `${startYear}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+      a.href = url;
+      a.download = `생일_Apple캘린더_${stamp}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Apple용 내보냄: 양력 ${solar} · 음력(자동반복) ${lunarR} · 윤달 ${leap}건`);
+    }
+
+    /* ==========================================================
+     * PWA — 서비스워커 등록 + 설치 버튼
+     * ========================================================== */
+    let deferredInstallPrompt = null;
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+    function isIOS() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function initPwa() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('service-worker.js').then(registerUpdateFlow).catch(err => console.warn('SW 등록 실패', err));
+      }
+
+      const installBtn = document.getElementById('install-btn');
+      if (!installBtn) return;
+
+      // 설치 버튼은 기본 노출. 이미 설치(standalone)된 경우에만 숨김.
+      installBtn.style.display = isStandalone() ? 'none' : 'inline-flex';
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBtn.style.display = 'inline-flex';
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') showToast('앱이 설치되었습니다! 🎉');
+          deferredInstallPrompt = null;
+        } else {
+          openInstallHelp(); // iOS 등 자동 프롬프트가 없는 환경 → 수동 설치 안내
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        installBtn.style.display = 'none';
+        deferredInstallPrompt = null;
+        showToast('앱이 설치되었습니다. 홈 화면/앱 목록에서 열어보세요!');
+      });
+    }
+
+    function openInstallHelp() {
+      const ios = isIOS();
+      document.getElementById('install-help-ios').style.display = ios ? 'block' : 'none';
+      document.getElementById('install-help-android').style.display = ios ? 'none' : 'block';
+      document.getElementById('install-modal').style.display = 'flex';
+    }
+    function closeInstallHelp() { document.getElementById('install-modal').style.display = 'none'; }
+
+    // 서비스워커 새 버전 감지 → 사용자 동의 시 즉시 적용(skipWaiting) 후 새로고침
+    let refreshing = false;
+    function registerUpdateFlow(reg) {
+      if (!reg) return;
+      const showUpdate = (worker) => {
+        const banner = document.getElementById('update-banner');
+        if (!banner) return;
+        banner.style.display = 'flex';
+        document.getElementById('update-apply').onclick = () => worker.postMessage({ type: 'SKIP_WAITING' });
+        document.getElementById('update-dismiss').onclick = () => { banner.style.display = 'none'; };
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdate(nw);
+        });
+      });
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        location.reload();
+      });
+    }
+
+    /* ==========================================================
+     * 생일 알림 (로컬 알림)
+     * - 앱이 열릴 때 오늘/임박 생일을 확인해 시스템 알림 표시
+     * - 같은 날 중복 알림 방지(localStorage 기록)
+     * - 지원 시 Periodic Background Sync로 하루 1회 백그라운드 점검 시도
+     * ========================================================== */
+    const NOTIFY_PREF_KEY = 'birthday_notify_enabled';
+    const NOTIFY_LOG_KEY = 'birthday_notify_lastdate';
+
+    function initNotifications() {
+      const btn = document.getElementById('notify-toggle');
+      if (!btn) return;
+
+      const supported = ('Notification' in window);
+      if (!supported) { btn.style.display = 'none'; return; }
+
+      const enabled = localStorage.getItem(NOTIFY_PREF_KEY) === '1' && Notification.permission === 'granted';
+      reflectNotifyButton(enabled);
+
+      btn.addEventListener('click', async () => {
+        const currentlyOn = localStorage.getItem(NOTIFY_PREF_KEY) === '1';
+        if (currentlyOn) {
+          localStorage.setItem(NOTIFY_PREF_KEY, '0');
+          reflectNotifyButton(false);
+          showToast('생일 알림을 껐습니다.');
+          return;
+        }
+        let perm = Notification.permission;
+        if (perm !== 'granted') perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          localStorage.setItem(NOTIFY_PREF_KEY, '1');
+          reflectNotifyButton(true);
+          showToast('생일 알림을 켰습니다. 앱을 열 때마다 임박 생일을 알려드려요.');
+          await tryRegisterPeriodicSync();
+          checkBirthdaysAndNotify();
+        } else {
+          showToast('브라우저 알림 권한이 거부되어 있습니다. 사이트 설정에서 허용해 주세요.');
+        }
+      });
+
+      if (enabled) checkBirthdaysAndNotify();
+    }
+
+    function reflectNotifyButton(on) {
+      const btn = document.getElementById('notify-toggle');
+      if (!btn) return;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.textContent = on ? '🔔 알림 켜짐' : '🔔 생일 알림';
+    }
+
+    function checkBirthdaysAndNotify() {
+      if (localStorage.getItem(NOTIFY_PREF_KEY) !== '1') return;
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      const todayStamp = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem(NOTIFY_LOG_KEY) === todayStamp) return;
+
+      const upcoming = computeUpcoming(7);
+      const todays = upcoming.filter(u => u.diff === 0);
+      if (upcoming.length === 0) return;
+
+      let title, body;
+      if (todays.length > 0) {
+        title = '🎂 오늘 생일이에요!';
+        body = todays.map(u => `${u.name}님${u.branch ? '(' + u.branch + ')' : ''}`).join(', ') + ' 축하를 전해 보세요.';
+      } else {
+        const f = upcoming[0];
+        title = '🎈 다가오는 생일 알림';
+        body = `${f.name}님의 생일이 D-${f.diff}${upcoming.length > 1 ? ` 외 ${upcoming.length - 1}명` : ''} 남았어요.`;
+      }
+
+      showSystemNotification(title, body);
+      localStorage.setItem(NOTIFY_LOG_KEY, todayStamp);
+    }
+
+    function showSystemNotification(title, body) {
+      const payload = { type: 'SHOW_NOTIFICATION', title, body, tag: 'birthday-daily' };
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage(payload);
+      } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(reg => reg.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'birthday-daily' }))
+          .catch(() => new Notification(title, { body, icon: 'icon-192.png' }));
+      } else {
+        try { new Notification(title, { body, icon: 'icon-192.png' }); } catch (e) {}
+      }
+    }
+
+    async function tryRegisterPeriodicSync() {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if ('periodicSync' in reg) {
+          const status = await navigator.permissions.query({ name: 'periodic-background-sync' });
+          if (status.state === 'granted') {
+            await reg.periodicSync.register('birthday-check', { minInterval: 24 * 60 * 60 * 1000 });
+          }
+        }
+      } catch (e) { /* 미지원 브라우저 — 앱 열 때 점검으로 대체 */ }
+    }
+
+  </script>
 </body>
 
 </html>
